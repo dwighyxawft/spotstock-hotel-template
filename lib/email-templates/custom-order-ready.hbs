@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Order is Ready for Pickup</title>
+</head>
+<body style="font-family: Georgia, serif; background: #1a1a1a; color: #f5f0e8; margin: 0; padding: 20px;">
+  <div style="max-width: 600px; margin: 0 auto; background: #2a2a2a; border-radius: 12px; overflow: hidden; border: 1px solid #c9a227;">
+    <div style="background: #1a1a1a; padding: 20px; text-align: center; border-bottom: 1px solid #c9a227;">
+      <img src="{{logoUrl}}" alt="De Crab Hotel & Suites" style="height: 50px; margin: 0 auto;" />
+      <h1 style="color: #c9a227; font-size: 24px; margin: 10px 0 0 0;">Your Order is Ready!</h1>
+    </div>
+    <div style="padding: 30px;">
+      <p style="font-size: 16px; color: #f5f0e8;">Hello {{name}},</p>
+      <p style="font-size: 16px; color: #d4cfc7;">Great news! Your custom order <strong style="color: #c9a227;">#{{orderId}}</strong> is now ready for pickup at De Crab Hotel & Suites Open Kitchen.</p>
+      <p style="font-size: 14px; color: #d4cfc7;">Please bring your pickup code with you when you arrive to collect your order.</p>
+      <a href="{{frontendUrl}}/open-kitchen/{{id}}" style="display: inline-block; background: #c9a227; color: #1a1a1a; padding: 12px 30px; border-radius: 6px; text-decoration: none; font-weight: bold; margin-top: 10px;">View Order Details</a>
+    </div>
+    <div style="background: #1a1a1a; padding: 15px; text-align: center; border-top: 1px solid #3a3a3a;">
+      <p style="font-size: 12px; color: #a8a39a; margin: 0;">&copy; {{year}} De Crab Hotel & Suites. All rights reserved.</p>
+    </div>
+  </div>
+</body>
+</html>

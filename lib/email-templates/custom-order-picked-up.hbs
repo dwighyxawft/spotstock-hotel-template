@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Custom Order Picked Up</title>
+</head>
+<body style="margin:0;padding:0;background:#1a1a1a;font-family:Georgia,'Times New Roman',serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#1a1a1a;min-height:100vh;">
+    <tr>
+      <td align="center" style="padding:40px 20px;">
+        <table width="600" cellpadding="0" cellspacing="0" style="background:#2a2a2a;border:1px solid #d4af37;border-radius:8px;overflow:hidden;">
+          <tr>
+            <td align="center" style="padding:30px 20px;border-bottom:1px solid #d4af37;">
+              <img src="{{logoUrl}}" alt="De Crab Hotel & Suites" style="height:60px;" />
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:40px 30px;">
+              <h1 style="color:#f5e6c8;font-size:28px;text-align:center;margin-bottom:20px;">Order Completed</h1>
+              <p style="color:#d4af37;font-size:18px;text-align:center;margin-bottom:30px;">Order #{{orderId}}</p>
+              <p style="color:#e0d6c0;font-size:16px;line-height:1.6;">Dear {{name}},</p>
+              <p style="color:#e0d6c0;font-size:16px;line-height:1.6;">Your custom order has been successfully picked up. We hope you enjoyed your meal!</p>
+              <p style="color:#e0d6c0;font-size:16px;line-height:1.6;">Thank you for choosing De Crab Hotel & Suites Open Kitchen. We look forward to serving you again.</p>
+              <div style="text-align:center;margin:30px 0;">
+                <a href="{{frontendUrl}}/open-kitchen" style="display:inline-block;padding:14px 32px;background:#d4af37;color:#1a1a1a;text-decoration:none;font-weight:bold;border-radius:4px;">Order Again</a>
+              </div>
+              <p style="color:#a09080;font-size:12px;text-align:center;margin-top:40px;">&copy; {{year}} De Crab Hotel & Suites. All rights reserved.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

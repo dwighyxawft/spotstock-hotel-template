@@ -1,0 +1,223 @@
+# TypeORM to Drizzle ORM Migration Documentation
+
+## Overview
+Successfully migrated the Next.js application from TypeORM to Drizzle ORM. The migration was necessary due to persistent issues with TypeORM's runtime decorator metadata resolution breaking under production minification in the Next.js/webpack environment.
+
+## Migration Date
+June 22, 2026
+
+## Steps Completed
+
+### 1. Removed TypeORM Dependencies
+- Uninstalled `typeorm` package
+- Kept `pg` package but switched to `postgres` (postgres.js) driver for Drizzle
+
+### 2. Installed Drizzle ORM Dependencies
+- Added `drizzle-orm` - the core ORM library
+- Added `postgres` - lightweight PostgreSQL driver optimized for serverless
+- Added `drizzle-kit` (devDependency) - for introspection and dev tooling
+
+### 3. Created Drizzle Schema (`lib/db/schema.ts`)
+Created a comprehensive schema file matching the existing PostgreSQL database exactly:
+- 11 entity tables: `admin`, `amenity`, `feature`, `room`, `reservation`, `transactions`, `complaints`, `drink`, `facility`, `menu`, `service`
+- 2 join tables: `room_amenities_amenity`, `room_features_feature`
+- Defined all relations using Drizzle's relations API
+- Exported TypeScript types for all entities
+
+**Important Notes on Schema:**
+- `images` column in `room` table and `image` column in `facility` table are stored as comma-separated text strings (TypeORM's simple-array type), not native PostgreSQL arrays
+- All column names match the existing database exactly - no migrations were run
+- Schema is read-only description; `drizzle-kit push` was never executed against production
+
+### 4. Created Drizzle Database Client (`lib/db/index.ts`)
+Implemented a singleton database client pattern optimized for Next.js serverless environment:
+- Uses global variables to prevent connection pool exhaustion
+- Configured `postgres.js` with `prepare: false` for serverless compatibility
+- SSL connection required for Neon database
+- Connection pool limited to max: 1 for serverless environments
+
+### 5. Created Drizzle Config (`drizzle.config.ts`)
+Added configuration file for Drizzle Kit introspection and development tooling:
+- Points to schema file location
+- Configured PostgreSQL dialect
+- Uses DATABASE_URL from environment
+
+### 6. Rewrote All Service Files
+Converted all 11 service files from TypeORM to Drizzle ORM:
+
+**lib/services/admin.service.ts**
+- `getRepository(Admin)` -> `getDb()` + `db.select().from(schema.admin)`
+- `repo.find()` -> `db.select().from(schema.admin)`
+- `repo.findOne({ where: {...} })` -> `db.query.admin.findFirst({ where: eq(...) })`
+- `repo.save(entity)` -> `db.insert(schema.admin).values({...}).returning()`
+- `repo.update(id, data)` -> `db.update(schema.admin).set(data).where(eq(...))`
+- `repo.delete(id)` -> `db.delete(schema.admin).where(eq(...)).returning()`
+
+**lib/services/room.service.ts**
+- Added helper functions for parsing/serializing comma-separated image arrays
+- Rewrote all CRUD operations using Drizzle query syntax
+- Room with relations (amenities, features) now uses `db.query.room.findMany({ with: {...} })`
+
+**lib/services/reservation.service.ts**
+- Converted all reservation operations to Drizzle
+- Updated create reservation to use new transaction handling
+
+**lib/services/transaction.service.ts**
+- Converted transaction CRUD operations
+- Updated webhook handlers for charge success and refund
+
+**lib/services/facility.service.ts**
+- Added image array handling matching room pattern
+- All operations converted to Drizzle
+
+**lib/services/complaint.service.ts**
+- Added missing `sendComplaintResponse` function
+- Converted all operations to Drizzle
+
+**lib/services/drink.service.ts, menu.service.ts, service.service.ts**
+- Standard CRUD operations converted to Drizzle pattern
+
+**lib/services/amenity.service.ts, feature.service.ts**
+- Simple entity operations converted to Drizzle
+
+### 7. Updated API Routes
+- **app/api/cron/route.ts** - Updated to use Drizzle query syntax
+
+### 8. Cleaned Up TypeORM Artifacts
+- Deleted entire `lib/db/entities/` directory (11 entity class files)
+- Removed `experimentalDecorators` and `emitDecoratorMetadata` from tsconfig.json
+- Removed webpack fallback block for TypeORM optional drivers from next.config.js
+- TypeORM no longer imported anywhere in the codebase
+
+### 9. Configuration Changes
+
+**tsconfig.json**
+- Removed: `experimentalDecorators: true`
+- Removed: `emitDecoratorMetadata: true`
+
+**next.config.js**
+- Removed entire webpack fallback configuration for TypeORM drivers
+
+### 10. Build Verification
+- Successfully compiled with `npm run build`
+- All 28 static pages generated
+- All API routes built successfully
+- No TypeScript errors
+- No runtime errors
+
+## Key Differences Between TypeORM and Drizzle
+
+1. **Type Safety**: Drizzle infers types directly from schema definitions using `$inferSelect` and `$inferInsert`
+
+2. **Query Syntax**:
+   - TypeORM: `repo.find({ where: { id } })`
+   - Drizzle: `db.select().from(table).where(eq(table.id, id))`
+
+3. **Relations**:
+   - TypeORM: Uses class decorators and `@ManyToMany`, `@OneToMany`
+   - Drizzle: Uses plain JavaScript objects with `relations()` function
+
+4. **Insert**:
+   - TypeORM: `repo.save(new Entity())`
+   - Drizzle: `db.insert(table).values({...}).returning()`
+
+5. **Update**:
+   - TypeORM: `repo.update(id, data)`
+   - Drizzle: `db.update(table).set(data).where(eq(table.id, id))`
+
+6. **Delete**:
+   - TypeORM: `repo.delete(id)`
+   - Drizzle: `db.delete(table).where(eq(table.id, id)).returning()`
+
+## Database Notes
+
+- The existing Neon PostgreSQL database remains unchanged
+- No migrations were created or executed
+- Table and column names are identical to before
+- All existing data is preserved
+- The schema file only describes what exists; it does not modify the database
+
+## Image Handling
+Images stored as comma-separated strings (TypeORM's simple-array type) require conversion:
+- Parser: `imagesStr.split(",").filter(Boolean)` -> string array
+- Serializer: `images.join(",")` -> comma-separated string
+
+## Next Steps (Optional)
+- Run `drizzle-kit introspect` to verify schema matches database exactly
+- Use `drizzle-kit studio` for visual database exploration
+- Consider adding generated columns for parsed image arrays if needed frequently
+
+## Vercel Deployment Fixes (June 22, 2026)
+The following changes were made to fix 404 errors when deploying to Vercel:
+
+### 1. Removed Netlify Configuration
+- Deleted `netlify.toml` - this was causing conflicts with Vercel's routing
+- Uninstalled `@netlify/plugin-nextjs` package - not needed for Vercel deployments
+
+### 2. Updated Database Connection SSL Settings
+Changed `lib/db/index.ts` SSL configuration:
+- From: `ssl: "require"`
+- To: `ssl: { rejectUnauthorized: false }` - Compatible with Vercel's edge network and Neon
+
+### 3. Added Timeout Settings for Serverless
+Added to postgres.js connection options:
+- `idle_timeout: 20` - Close idle connections after 20 seconds
+- `connect_timeout: 10` - Fail fast if connection takes too long
+
+### 4. Added DATABASE_URL Validation
+Added early runtime check to throw clear error if DATABASE_URL is missing.
+
+### 5. Created vercel.json
+Added framework configuration file for proper Vercel detection.
+
+## Environment Variables Required for Vercel
+Make sure these are set in your Vercel project settings:
+- `DATABASE_URL` - PostgreSQL connection string (Neon)
+- `JWT_SECRET` - For admin authentication
+- `CLOUDINARY_CLOUD_NAME` - For image uploads
+- `CLOUDINARY_API_KEY` - For image uploads
+- `CLOUDINARY_API_SECRET` - For image uploads
+- `BREVO_API_KEY` - For email sending
+- `BREVO_SENDER_EMAIL` - For email sending
+- `BREVO_SENDER_NAME` - For email sending
+- `PAYSTACK_SECRET_KEY` - For payment processing
+- `FRONTEND_URL` - Your Vercel deployment URL
+- `CONTACT_EMAIL` - Contact email address
+
+## Bug Fix: "e.split is not a function" Error (June 22, 2026)
+
+### Root Cause
+The error occurred because:
+1. The database schema uses different column names than the frontend expects (e.g., `title` vs `name`)
+2. The `images` field in the database could be stored as a comma-separated string, but the code assumed it was always a string
+3. Service functions returned raw database records without transformation
+
+### Fixes Applied
+
+1. **Updated `parseImages` helper function** in room.service.ts and facility.service.ts:
+   - Now handles `unknown` type instead of `string | null`
+   - Checks if input is already an array before attempting to split
+   - Safely handles null, undefined, arrays, and strings
+
+2. **Added data transformation layer** to all services:
+   - Each service now has a `transform*ForFrontend` function
+   - Maps database column names to frontend-expected names:
+     - `title` → `name` (for room, drink, menu, service, facility)
+     - `experienceDescription` → `description` (for room)
+     - `pricePerNight` → `price` (for room)
+     - `guestsAllowed` → `capacity` (for room)
+     - `availableCount` → `available` (boolean derived from count > 0)
+   - Parses comma-separated image strings into arrays
+   - Converts numeric fields from strings to numbers
+
+3. **Updated relations in schema.ts**:
+   - Added `relationName` to disambiguate self-referencing relations
+
+4. **Services updated with transformation**:
+   - `room.service.ts` - `transformRoomForFrontend`
+   - `facility.service.ts` - `transformFacilityForFrontend`
+   - `drink.service.ts` - `transformDrinkForFrontend`
+   - `menu.service.ts` - `transformMenuItemForFrontend`
+   - `service.service.ts` - `transformServiceForFrontend`
+   - `amenity.service.ts` - `transformAmenityForFrontend`
+   - `feature.service.ts` - `transformFeatureForFrontend`

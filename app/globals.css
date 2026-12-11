@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 230 20% 8%;
+    --foreground: 45 30% 95%;
+    --card: 230 20% 11%;
+    --card-foreground: 45 30% 95%;
+    --popover: 230 20% 11%;
+    --popover-foreground: 45 30% 95%;
+    --primary: 43 65% 55%;
+    --primary-foreground: 230 20% 8%;
+    --secondary: 230 15% 16%;
+    --secondary-foreground: 45 20% 85%;
+    --muted: 230 15% 16%;
+    --muted-foreground: 230 10% 55%;
+    --accent: 43 65% 55%;
+    --accent-foreground: 230 20% 8%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 230 15% 18%;
+    --input: 230 15% 18%;
+    --ring: 43 65% 55%;
+    --radius: 0.5rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    background-color: #14161f;
+    color: #f0efe8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Gold gradient text */
+.text-gold-gradient {
+  background: linear-gradient(135deg, #f0d060 0%, #c9a84c 45%, #a07828 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Silver gradient text */
+.text-silver-gradient {
+  background: linear-gradient(135deg, #f0f0f2 0%, #c0c0ca 50%, #808090 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Metallic gold button */
+.btn-gold {
+  background: linear-gradient(135deg, #d4aa50 0%, #c9a84c 50%, #a07828 100%);
+  color: #14161f;
+  font-weight: 700;
+  transition: all 0.3s ease;
+}
+.btn-gold:hover {
+  background: linear-gradient(135deg, #f0d060 0%, #d4aa50 50%, #c9a84c 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 30px rgba(201, 168, 76, 0.40);
+}
+
+/* Glass card */
+.glass-card {
+  background: rgba(26, 29, 42, 0.80);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(201, 168, 76, 0.18);
+}
+
+/* Section divider */
+.gold-divider {
+  width: 70px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #c9a84c, transparent);
+  margin: 0 auto;
+}
+
+/* Marquee animation */
+@keyframes marquee {
+  0%   { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+.marquee-track {
+  display: inline-block;
+  white-space: nowrap;
+  animation: marquee 18s linear infinite;
+}
+.marquee-container {
+  overflow: hidden;
+  width: 100%;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fade-in 0.7s ease-out;
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, #1a1d2a 25%, #24283a 50%, #1a1d2a 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
