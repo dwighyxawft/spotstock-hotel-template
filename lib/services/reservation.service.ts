@@ -5,14 +5,13 @@ import { CreateReservationInput, CreateManualReservationInput } from "@/lib/dtos
 import { createTransaction, updateTransactionById, findTransactionsByReservationId } from "./transaction.service";
 import { initializeTransaction, refundTransaction } from "@/lib/providers/paystack";
 import { v4 as uuidv4 } from "uuid";
-import { decreaseRoomAvailableCount, increaseRoomAvailableCount, findRoomById } from "./room.service";
 import { sendHtmlEmail } from "@/lib/providers/mailer";
 import { getCheckoutTime, CHECKOUT_TIME_LABEL } from "@/lib/db/enums/ReservationStatus";
 import bcrypt from "bcryptjs";
 
 interface FrontendReservation {
   id: string;
-  roomId: string;
+  roomId: string | null;
   guestName: string;
   guestEmail: string;
   guestPhone: string;
@@ -49,10 +48,6 @@ async function transformReservationForFrontend(r: Reservation): Promise<Frontend
     checkinToken: r.checkinToken || null,
     createdAt: r.createdAt.toISOString(),
   };
-  try {
-    const room = await findRoomById(r.roomId);
-    if (room) result.room = room;
-  } catch {}
   try {
     const transactions = await findTransactionsByReservationId(r.id);
     if (transactions && transactions.length > 0) {
@@ -163,180 +158,18 @@ async function sendCheckedInEmail(reservationId: string): Promise<void> {
 }
 
 export async function createReservation(data: CreateReservationInput): Promise<{ reservation: FrontendReservation; authUrl: string }> {
-  const db = getDb();
-  const [room] = await db.select().from(schema.room).where(eq(schema.room.id, data.roomId));
-  if (!room) throw new Error("Room not found");
-
-  const numAdults = data.numAdults || 1;
-  const numChildren = data.numChildren || 0;
-  const totalGuests = numAdults + numChildren;
-  const guestsAllowed = room.guestsAllowed || 2;
-  if (totalGuests > guestsAllowed) {
-    throw new Error(`Total guests (${totalGuests}) exceed the maximum allowed for this room (${guestsAllowed})`);
-  }
-
-  const checkIn = new Date(data.checkInDate);
-const checkOut = new Date(data.checkOutDate);
-const nights = Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24));
-
-if (!Number.isFinite(nights) || nights <= 0) {
-  throw new Error("Check-out date must be after check-in date");
-}
-
-const pricePerNight = Number(room.pricePerNight);
-if (!Number.isFinite(pricePerNight) || pricePerNight <= 0) {
-  throw new Error("Invalid room price");
-}
-
-const totalPrice = Math.round(pricePerNight * nights * 100) / 100; // keep 2dp in naira
-
-  const paystackRef = uuidv4();
-
-  const { transaction } = await createTransaction({
-    reservationId: "",
-    amount: totalPrice,
-    paymentMethod: "paystack",
-    status: "pending",
-    transactionReference: paystackRef,
-    customerEmail: data.guestEmail,
-  });
-
-  const [reservation] = await db.insert(schema.reservation).values({
-    roomId: data.roomId,
-    transactionId: transaction.id,
-    clientName: data.guestName,
-    clientEmail: data.guestEmail,
-    clientPhone: data.guestPhone || "",
-    checkInDate: checkIn,
-    checkOutDate: checkOut,
-    nights,
-    numGuests: totalGuests,
-    numAdults,
-    numChildren,
-    amount: totalPrice,
-    status: "pending",
-  }).returning();
-
-  await updateTransactionById(transaction.id, { reservationId: reservation.id });
-
-  const callbackUrl = `${getBaseUrl()}/reservation/verify`;
-  const paystackResponse = await initializeTransaction(data.guestEmail, totalPrice, paystackRef, callbackUrl);
-  const authUrl = paystackResponse?.data?.authorization_url;
-  if (!authUrl) {
-    throw new Error(`Payment initialization failed: ${paystackResponse?.message || "No authorization URL returned by Paystack"}`);
-  }
-
-  return { reservation: await transformReservationForFrontend(reservation), authUrl };
+  // Rooms moved to SpotStock; new bookings are built in the next phase.
+  throw new Error("Online booking is coming soon. Please contact the hotel to book your stay.");
 }
 
 export async function createBankTransferReservation(data: CreateReservationInput): Promise<{ reservation: FrontendReservation }> {
-  const db = getDb();
-  const [room] = await db.select().from(schema.room).where(eq(schema.room.id, data.roomId));
-  if (!room) throw new Error("Room not found");
-
-  const numAdults = data.numAdults || 1;
-  const numChildren = data.numChildren || 0;
-  const totalGuests = numAdults + numChildren;
-  const guestsAllowed = room.guestsAllowed || 2;
-  if (totalGuests > guestsAllowed) {
-    throw new Error(`Total guests (${totalGuests}) exceed the maximum allowed for this room (${guestsAllowed})`);
-  }
-
-  const checkIn = new Date(data.checkInDate);
-  const checkOut = new Date(data.checkOutDate);
-  const nights = Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24));
-  const totalPrice = Number(room.pricePerNight) * nights;
-
-  const transferRef = `TRF-${uuidv4()}`;
-
-  const { transaction } = await createTransaction({
-    reservationId: "",
-    amount: totalPrice,
-    paymentMethod: "transfer",
-    status: "pending",
-    transactionReference: transferRef,
-    customerEmail: data.guestEmail,
-  });
-
-  const [reservation] = await db.insert(schema.reservation).values({
-    roomId: data.roomId,
-    transactionId: transaction.id,
-    clientName: data.guestName,
-    clientEmail: data.guestEmail,
-    clientPhone: data.guestPhone || "",
-    checkInDate: checkIn,
-    checkOutDate: checkOut,
-    nights,
-    numGuests: totalGuests,
-    numAdults,
-    numChildren,
-    amount: totalPrice,
-    status: "pending",
-  }).returning();
-
-  await updateTransactionById(transaction.id, { reservationId: reservation.id });
-
-  return { reservation: await transformReservationForFrontend(reservation) };
+  // Rooms moved to SpotStock; new bookings are built in the next phase.
+  throw new Error("Online booking is coming soon. Please contact the hotel to book your stay.");
 }
 
 export async function createManualReservation(data: CreateManualReservationInput): Promise<FrontendReservation> {
-  const db = getDb();
-  const [room] = await db.select().from(schema.room).where(eq(schema.room.id, data.roomId));
-  if (!room) throw new Error("Room not found");
-
-  const numAdults = data.numAdults || 1;
-  const numChildren = data.numChildren || 0;
-  const totalGuests = numAdults + numChildren;
-  const guestsAllowed = room.guestsAllowed || 2;
-  if (totalGuests > guestsAllowed) {
-    throw new Error(`Total guests (${totalGuests}) exceed the maximum allowed for this room (${guestsAllowed})`);
-  }
-
-  const checkIn = new Date(data.checkInDate);
-  const checkOut = new Date(data.checkOutDate);
-  const nights = Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24));
-
-  const isPaid = data.paymentStatus === "paid";
-  const manualRef = `MAN-${uuidv4()}`;
-  const { transaction } = await createTransaction({
-    reservationId: "",
-    amount: data.totalPrice,
-    paymentMethod: "transfer",
-    status: isPaid ? "paid" : "pending",
-    transactionReference: manualRef,
-    customerEmail: data.guestEmail,
-  });
-
-  const [reservation] = await db.insert(schema.reservation).values({
-    roomId: data.roomId,
-    transactionId: transaction.id,
-    clientName: data.guestName,
-    clientEmail: data.guestEmail,
-    clientPhone: data.guestPhone || "",
-    checkInDate: checkIn,
-    checkOutDate: checkOut,
-    nights,
-    numGuests: totalGuests,
-    numAdults,
-    numChildren,
-    amount: data.totalPrice,
-    status: isPaid ? "paid_not_checked_in" : (data.status || "pending"),
-  }).returning();
-
-  await updateTransactionById(transaction.id, { reservationId: reservation.id });
-
-  if (isPaid) {
-    await decreaseRoomAvailableCount(data.roomId);
-    await sendReservationConfirmationEmail(reservation.id);
-    // Generate and send checkin token
-    const plainToken = generateCheckinToken();
-    const hashedToken = await bcrypt.hash(plainToken, 10);
-    await db.update(schema.reservation).set({ checkinToken: hashedToken }).where(eq(schema.reservation.id, reservation.id));
-    await sendCheckinTokenEmail(reservation.id, plainToken);
-  }
-
-  const updated = await findReservationById(reservation.id);
-  return updated!;
+  // Rooms moved to SpotStock; new bookings are built in the next phase.
+  throw new Error("Manual reservations are paused while room management moves to the new system.");
 }
 
 export async function findAllReservations(): Promise<FrontendReservation[]> {
@@ -371,11 +204,6 @@ export async function updateReservationStatus(id: string, status: string): Promi
     if (reservation.status !== "checked_in") {
       throw new Error("Only checked-in reservations can be checked out");
     }
-  }
-
-  // On checkout, increase room available count
-  if (status === "checked_out" && reservation.status !== "checked_out") {
-    await increaseRoomAvailableCount(reservation.roomId);
   }
 
   // On cancellation, refund the transaction
@@ -436,7 +264,6 @@ export async function checkoutReservation(id: string): Promise<FrontendReservati
   if (reservation.status !== "checked_in") {
     throw new Error("Only checked-in reservations can be checked out");
   }
-  await increaseRoomAvailableCount(reservation.roomId);
   await db.update(schema.reservation).set({ status: "checked_out" }).where(eq(schema.reservation.id, id));
   return findReservationById(id);
 }
@@ -512,7 +339,6 @@ export async function cascadeReservationFromTransaction(transactionId: number, t
   if (transactionStatus === "paid") {
     if (reservation.status === "pending") {
       newStatus = "paid_not_checked_in";
-      await decreaseRoomAvailableCount(reservation.roomId);
       await sendReservationConfirmationEmail(reservation.id);
       // Generate and send checkin token
       const plainToken = generateCheckinToken();

@@ -24,40 +24,33 @@ export const admin = pgTable("admin", {
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
-// ---------- amenity ----------
-export const amenity = pgTable("amenity", {
-  id: uuid("id").notNull().primaryKey(),
-  name: varchar("name").notNull(),
-});
-
-// ---------- feature ----------
-export const feature = pgTable("feature", {
+// ---------- users (guest accounts; separate from admin) ----------
+export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: varchar("name").notNull(),
+  email: varchar("email").notNull().unique(),
+  phone: varchar("phone", { length: 32 }),
+  passwordHash: varchar("passwordHash").notNull(),
+  emailVerified: boolean("emailVerified").default(false).notNull(),
+  emailVerifiedAt: timestamp("emailVerifiedAt"),
+  spotstockCustomerSubject: varchar("spotstockCustomerSubject", { length: 100 }).unique(),
+  spotstockStatus: varchar("spotstockStatus").default("not_linked").notNull(),
+  spotstockLinkedAt: timestamp("spotstockLinkedAt"),
+  spotstockLastError: varchar("spotstockLastError"),
+  isActive: boolean("isActive").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
-// ---------- room ----------
-export const room = pgTable("room", {
+// ---------- email_verification_codes ----------
+export const emailVerificationCodes = pgTable("email_verification_codes", {
   id: uuid("id").defaultRandom().primaryKey(),
-  title: varchar("title").notNull(),
-  guestsAllowed: integer("guestsAllowed").notNull(),
-  bedType: varchar("bedType").notNull(),
-  experienceDescription: text("experienceDescription").notNull(),
-  pricePerNight: numeric("pricePerNight", { precision: 10, scale: 2 }).notNull(),
-  availableCount: integer("availableCount").notNull(),
-  images: text("images"), // TypeORM simple-array stored as comma-joined text
-});
-
-// ---------- room_amenities_amenity (join table) ----------
-export const roomAmenities = pgTable("room_amenities_amenity", {
-  roomId: uuid("roomId").notNull().references(() => room.id),
-  amenityId: uuid("amenityId").notNull().references(() => amenity.id),
-});
-
-// ---------- room_features_feature (join table) ----------
-export const roomFeatures = pgTable("room_features_feature", {
-  roomId: uuid("roomId").notNull().references(() => room.id),
-  featureId: uuid("featureId").notNull().references(() => feature.id),
+  userId: uuid("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+  codeHash: varchar("codeHash").notNull(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  attempts: integer("attempts").default(0).notNull(),
+  usedAt: timestamp("usedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
 // ---------- transactions ----------
@@ -83,7 +76,8 @@ export const transactions = pgTable("transactions", {
 // ---------- reservation ----------
 export const reservation = pgTable("reservation", {
   id: uuid("id").defaultRandom().primaryKey(),
-  roomId: uuid("roomId").notNull().references(() => room.id),
+  // Legacy column: rooms moved to SpotStock; FK dropped and column kept nullable for old rows.
+  roomId: uuid("roomId"),
   transactionId: integer("transactionId").notNull().references(() => transactions.id),
   clientName: varchar("clientName").notNull(),
   clientEmail: varchar("clientEmail").notNull(),
@@ -182,48 +176,15 @@ export const service = pgTable("service", {
 });
 
 // ---------- relations (for query API .with syntax) ----------
-export const roomRelations = relations(room, ({ many }) => ({
-  roomAmenities: many(roomAmenities),
-  roomFeatures: many(roomFeatures),
-  reservations: many(reservation),
+export const userRelations = relations(users, ({ many }) => ({
+  verificationCodes: many(emailVerificationCodes),
 }));
 
-export const amenityRelations = relations(amenity, ({ many }) => ({
-  roomAmenities: many(roomAmenities),
-}));
-
-export const featureRelations = relations(feature, ({ many }) => ({
-  roomFeatures: many(roomFeatures),
-}));
-
-export const roomAmenitiesRelations = relations(roomAmenities, ({ one }) => ({
-  room: one(room, {
-    fields: [roomAmenities.roomId],
-    references: [room.id],
-    relationName: "roomAmenities",
-  }),
-  amenity: one(amenity, {
-    fields: [roomAmenities.amenityId],
-    references: [amenity.id],
-    relationName: "amenityRooms",
-  }),
-}));
-
-export const roomFeaturesRelations = relations(roomFeatures, ({ one }) => ({
-  room: one(room, {
-    fields: [roomFeatures.roomId],
-    references: [room.id],
-    relationName: "roomFeatures",
-  }),
-  feature: one(feature, {
-    fields: [roomFeatures.featureId],
-    references: [feature.id],
-    relationName: "featureRooms",
-  }),
+export const emailVerificationCodeRelations = relations(emailVerificationCodes, ({ one }) => ({
+  user: one(users, { fields: [emailVerificationCodes.userId], references: [users.id] }),
 }));
 
 export const reservationRelations = relations(reservation, ({ one }) => ({
-  room: one(room, { fields: [reservation.roomId], references: [room.id] }),
   transaction: one(transactions, { fields: [reservation.transactionId], references: [transactions.id] }),
 }));
 
@@ -308,12 +269,10 @@ export const customOrderItem = pgTable("custom_order_item", {
 // Type exports
 export type Admin = typeof admin.$inferSelect;
 export type NewAdmin = typeof admin.$inferInsert;
-export type Amenity = typeof amenity.$inferSelect;
-export type NewAmenity = typeof amenity.$inferInsert;
-export type Feature = typeof feature.$inferSelect;
-export type NewFeature = typeof feature.$inferInsert;
-export type Room = typeof room.$inferSelect;
-export type NewRoom = typeof room.$inferInsert;
+export type User = typeof users.$inferSelect;
+export type NewUser = typeof users.$inferInsert;
+export type EmailVerificationCode = typeof emailVerificationCodes.$inferSelect;
+export type NewEmailVerificationCode = typeof emailVerificationCodes.$inferInsert;
 export type Reservation = typeof reservation.$inferSelect;
 export type NewReservation = typeof reservation.$inferInsert;
 export type Transaction = typeof transactions.$inferSelect;
