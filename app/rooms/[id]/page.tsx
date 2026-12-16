@@ -7,6 +7,7 @@ import { getRoomType, getRoomTypeRate, getRoomTypeAvailability, AvailabilityVali
 import { getRoomTypeMedia } from "@/lib/services/room-type-media.service";
 import { formatMoney } from "@/lib/format";
 import { isProviderOutage, UNAVAILABLE_MESSAGE } from "@/lib/spotstock-errors";
+import BookingForm from "./BookingForm";
 import { Users, CalendarDays, BedDouble } from "lucide-react";
 
 interface PageProps {
@@ -16,10 +17,6 @@ interface PageProps {
 
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
-}
-
-function todayInLagos(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
 }
 
 async function AvailabilityResult({
@@ -248,14 +245,18 @@ export default async function RoomDetailPage({ params, searchParams }: PageProps
               )}
             </div>
 
-            {/* Booking placeholder */}
-            <button
-              type="button"
-              disabled
-              className="w-full mt-6 py-4 rounded-md font-semibold bg-charcoal-800 text-cream-400 cursor-not-allowed"
-            >
-              Online booking is coming soon
-            </button>
+            {/* Booking form */}
+            <BookingForm
+              roomTypeId={room.id}
+              capacityAdults={capacityAdults}
+              capacityChildren={capacityChildren}
+              nightlyRate={nightlyRate}
+              currency={rateCurrency}
+              defaultCheckIn={checkIn}
+              defaultCheckOut={checkOut}
+              defaultAdults={adults}
+              defaultChildren={children}
+ />
           </div>
         </div>
       </section>

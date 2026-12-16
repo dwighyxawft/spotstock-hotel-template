@@ -124,7 +124,6 @@ export default function TransactionsPage() {
                   <th className="text-left text-cream-200 font-semibold p-3">Status</th>
                   <th className="text-left text-cream-200 font-semibold p-3">Date</th>
                   <th className="text-left text-cream-200 font-semibold p-3">Actions</th>
-                  <th className="text-left text-cream-200 font-semibold p-3">Reservation</th>
                 </tr>
               </thead>
               <tbody>

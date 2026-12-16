@@ -22,7 +22,7 @@ export async function initializeTransaction(
       email,
       amount: Math.round(amount * 100),
       reference,
-      callback_url: callbackUrl || `${process.env.FRONTEND_URL}/reservation/verify`,
+      callback_url: callbackUrl,
     }),
   });
 

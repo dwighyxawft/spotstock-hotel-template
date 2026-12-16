@@ -46,7 +46,7 @@ export default function AdminGetStarted() {
             </CardHeader>
             <CardContent>
               <p className="text-cream-300">
-                Manage rooms, reservations, facilities, services, and customer
+                Manage bookings, rooms, facilities, services, and customer
                 complaints all in one place
               </p>
             </CardContent>

@@ -20,41 +20,6 @@ export const updateAdminSchema = z.object({
   active: z.boolean().optional(),
 });
 
-export const createReservationSchema = z.object({
-  roomId: z.string().uuid("Invalid room ID"),
-  guestName: z.string().min(1, "Guest name is required"),
-  guestEmail: z.string().email("Invalid email address"),
-  guestPhone: z.string().optional(),
-  checkInDate: z.string().min(1, "Check-in date is required"),
-  checkOutDate: z.string().min(1, "Check-out date is required"),
-  numberOfGuests: z.coerce.number().min(1, "At least 1 guest required"),
-  numAdults: z.coerce.number().min(0, "Adults must be 0 or more").optional().default(1),
-  numChildren: z.coerce.number().min(0, "Children must be 0 or more").optional().default(0),
-});
-
-export const createManualReservationSchema = z.object({
-  roomId: z.string().uuid("Invalid room ID"),
-  guestName: z.string().min(1, "Guest name is required"),
-  guestEmail: z.string().email("Invalid email address"),
-  guestPhone: z.string().optional(),
-  checkInDate: z.string().min(1, "Check-in date is required"),
-  checkOutDate: z.string().min(1, "Check-out date is required"),
-  numberOfGuests: z.coerce.number().min(1, "At least 1 guest required"),
-  numAdults: z.coerce.number().min(0, "Adults must be 0 or more").optional().default(1),
-  numChildren: z.coerce.number().min(0, "Children must be 0 or more").optional().default(0),
-  totalPrice: z.coerce.number().min(1, "Total price must be at least 1"),
-  status: z.string().optional(),
-  paymentStatus: z.string().optional(),
-});
-
-export const updateReservationStatusSchema = z.object({
-  status: z.enum(["pending", "paid_not_checked_in", "checked_in", "checked_out", "cancelled"]),
-});
-
-export const checkinSchema = z.object({
-  token: z.string().min(1, "Check-in token is required"),
-});
-
 export const createComplaintSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
@@ -255,10 +220,6 @@ export const deleteImageSchema = z.object({
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreateAdminInput = z.infer<typeof createAdminSchema>;
 export type UpdateAdminInput = z.infer<typeof updateAdminSchema>;
-export type CreateReservationInput = z.infer<typeof createReservationSchema>;
-export type CreateManualReservationInput = z.infer<typeof createManualReservationSchema>;
-export type UpdateReservationStatusInput = z.infer<typeof updateReservationStatusSchema>;
-export type CheckinInput = z.infer<typeof checkinSchema>;
 export type CreateComplaintInput = z.infer<typeof createComplaintSchema>;
 export type CreateMenuCategoryInput = z.infer<typeof createMenuCategorySchema>;
 export type UpdateMenuCategoryInput = z.infer<typeof updateMenuCategorySchema>;
