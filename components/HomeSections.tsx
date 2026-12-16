@@ -25,6 +25,10 @@ import {
   Phone,
 } from "lucide-react";
 import type { RoomType, HotelFacility } from "@/lib/spotstock/types";
+
+export interface RoomTypeDisplayItem extends RoomType {
+  image: string;
+}
 import { formatMoney } from "@/lib/format";
 
 /* ----------------------------- Images ----------------------------- */
@@ -454,7 +458,7 @@ function capacityLabelOf(room: RoomType): string {
     .join(", ");
 }
 
-export function RoomsSection({ rooms, fallbackImageFor }: { rooms: RoomType[]; fallbackImageFor: (id: number) => string | undefined }) {
+export function RoomsSection({ rooms }: { rooms: RoomTypeDisplayItem[] }) {
   const roomsPerPage = 3;
   const totalRoomPages = Math.ceil(rooms.length / roomsPerPage);
   const maxRoomsSlide = Math.max(0, totalRoomPages - 1);
@@ -486,7 +490,7 @@ export function RoomsSection({ rooms, fallbackImageFor }: { rooms: RoomType[]; f
                 {Array.from({ length: totalRoomPages }).map((_, slideIdx) => (
                   <div key={slideIdx} className="w-full flex-shrink-0 grid grid-cols-1 md:grid-cols-3 gap-6 px-0.5">
                     {rooms.slice(slideIdx * roomsPerPage, slideIdx * roomsPerPage + roomsPerPage).map((room) => {
-                      const images = fallbackImageFor(room.id);
+                      const image = room.image;
                       return (
                         <Card
                           key={room.id}
@@ -494,7 +498,7 @@ export function RoomsSection({ rooms, fallbackImageFor }: { rooms: RoomType[]; f
                         >
                           <div className="aspect-[4/3] overflow-hidden relative">
                             <img
-                              src={images}
+                              src={image}
                               onError={onImgError}
                               alt={room.name}
                               className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"

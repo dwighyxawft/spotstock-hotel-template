@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Chrome as Home, Bed, Calendar, Settings, User, FileText, LogOut, Menu, X, Utensils, Wine, Shield, CreditCard, FolderTree, UtensilsCrossed, ShoppingBag } from "lucide-react";
+import { Chrome as Home, Calendar, User, FileText, LogOut, Menu, X, Wine, Shield, CreditCard, FolderTree, UtensilsCrossed, ShoppingBag, Image as ImageIcon } from "lucide-react";
 import { useAdminAuth } from "@/contexts/AdminAuthContext";
 
 interface NavItem {
@@ -24,15 +24,12 @@ export default function AdminLayout({
 
   const navItems: NavItem[] = [
     { label: "Dashboard", href: "/admin/dashboard", icon: <Home size={20} /> },
-    { label: "Rooms", href: "/admin/rooms", icon: <Bed size={20} /> },
+    { label: "Room photos", href: "/admin/room-photos", icon: <ImageIcon size={20} /> },
     { label: "Reservations", href: "/admin/reservations", icon: <Calendar size={20} /> },
-    { label: "Facilities", href: "/admin/facilities", icon: <Settings size={20} /> },
-    { label: "Services", href: "/admin/services", icon: <Shield size={20} /> },
     { label: "Admins", href: "/admin/admins", icon: <User size={20} /> },
     { label: "Menu", href: "/admin/menu", icon: <FileText size={20} /> },
     { label: "Drinks", href: "/admin/drinks", icon: <Wine size={20} /> },
     { label: "Categories", href: "/admin/categories", icon: <FolderTree size={20} /> },
-    { label: "Amenities & Features", href: "/admin/amenities-features", icon: <Utensils size={20} /> },
     { label: "Open Kitchen Items", href: "/admin/open-kitchen", icon: <UtensilsCrossed size={20} /> },
     { label: "Custom Orders", href: "/admin/custom-orders", icon: <ShoppingBag size={20} /> },
     { label: "Complaints", href: "/admin/complaints", icon: <FileText size={20} /> },

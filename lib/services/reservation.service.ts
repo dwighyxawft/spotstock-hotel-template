@@ -5,6 +5,7 @@ import { findTransactionsByReservationId } from "./transaction.service";
 import { refundTransaction } from "@/lib/providers/paystack";
 import { sendHtmlEmail } from "@/lib/providers/mailer";
 import { getCheckoutTime, CHECKOUT_TIME_LABEL } from "@/lib/db/enums/ReservationStatus";
+import type { CreateReservationInput, CreateManualReservationInput } from "@/lib/dtos";
 import bcrypt from "bcryptjs";
 
 interface FrontendReservation {
@@ -23,7 +24,6 @@ interface FrontendReservation {
   status: string;
   checkinToken: string | null;
   createdAt: string;
-  room?: never;
   transactions?: any[];
   paymentStatus?: string;
 }

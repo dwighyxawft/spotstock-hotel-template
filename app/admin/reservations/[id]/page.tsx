@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Clock, LogOut, RotateCcw, ChevronDown, CircleCheck as CheckCircle2, CircleAlert as AlertCircle, BedDouble, Users, KeyRound, Calendar } from "lucide-react";
+import { ArrowLeft, Clock, LogOut, RotateCcw, ChevronDown, CircleCheck as CheckCircle2, CircleAlert as AlertCircle, KeyRound, Calendar } from "lucide-react";
 import Link from "next/link";
 
 interface Transaction {
@@ -19,11 +19,6 @@ interface Transaction {
   transactionReference: string;
   status: string;
   createdAt: string;
-}
-
-interface RoomDetail {
-  id: string;
-  name: string;
 }
 
 interface ReservationDetail {
@@ -255,7 +250,6 @@ export default function AdminReservationDetailPage() {
   const canRefund = (reservation.status === "pending" || reservation.status === "paid_not_checked_in") && !checkInDatePassed;
   const canCheckOut = reservation.status === "checked_in";
   const canCancel = (reservation.status === "pending" || reservation.status === "paid_not_checked_in" || reservation.status === "checked_in");
-  const room = reservation.room;
 
   return (
     <div className="min-h-screen bg-brown-950 p-6">
@@ -329,59 +323,11 @@ export default function AdminReservationDetailPage() {
               <div><p className="text-cream-300 text-sm">Check-in Date</p><p className="text-cream-100 font-semibold">{new Date(reservation.checkInDate).toLocaleDateString()}</p></div>
               <div><p className="text-cream-300 text-sm">Check-out Date</p><p className="text-cream-100 font-semibold">{new Date(reservation.checkOutDate).toLocaleDateString()}</p></div>
               <div><p className="text-cream-300 text-sm">Nights</p><p className="text-cream-100 font-semibold">{reservation.nights}</p></div>
+              <div><p className="text-cream-300 text-sm">Room</p><p className="text-cream-100 font-semibold">{reservation.roomId ? reservation.roomId.slice(0, 8) : "-"}</p></div>
               <div><p className="text-cream-300 text-sm">Total Amount</p><p className="text-cream-100 font-semibold text-lg text-gold-400">&#8358;{reservation.totalPrice.toLocaleString()}</p></div>
               <div><p className="text-cream-300 text-sm">Check-out Time</p><p className="text-cream-100 font-semibold">6:00 PM</p></div>
             </div>
           </div>
-
-          {room && (
-            <div className="bg-brown-900 border border-brown-800 rounded-lg p-6 md:col-span-2">
-              <h2 className="text-lg font-semibold text-cream-100 mb-4">Room Details</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  {room.images && room.images.length > 0 && (
-                    <img src={room.images[0]} alt={room.name} className="w-full h-48 object-cover rounded-lg mb-3" />
-                  )}
-                  <h3 className="text-cream-100 font-semibold text-lg">{room.name}</h3>
-                  <div className="flex items-center gap-4 mt-2 text-cream-300 text-sm">
-                    <span className="flex items-center gap-1"><BedDouble className="w-4 h-4 text-gold-500" /> {room.bedType}</span>
-                    <span className="flex items-center gap-1"><Users className="w-4 h-4 text-gold-500" /> {room.guestsAllowed} guests</span>
-                    <span className="text-gold-400 font-semibold">&#8358;{room.price.toLocaleString()}/night</span>
-                  </div>
-                  {room.experienceDescription && (
-                    <p className="text-cream-300 text-sm mt-3">{room.experienceDescription}</p>
-                  )}
-                </div>
-                <div>
-                  {room.amenities && room.amenities.length > 0 && (
-                    <div className="mb-3">
-                      <p className="text-cream-300 text-sm mb-1">Amenities</p>
-                      <div className="flex flex-wrap gap-1">
-                        {room.amenities.map((a, i) => (
-                          <span key={i} className="text-xs px-2 py-1 rounded bg-brown-950 text-cream-200 border border-brown-800">{a}</span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {room.features && room.features.length > 0 && (
-                    <div>
-                      <p className="text-cream-300 text-sm mb-1">Features</p>
-                      <div className="flex flex-wrap gap-1">
-                        {room.features.map((f, i) => (
-                          <span key={i} className="text-xs px-2 py-1 rounded bg-brown-950 text-cream-200 border border-brown-800">{f}</span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="mt-3">
-                <Link href={`/admin/rooms/${room.id}`}>
-                  <Button variant="outline" size="sm" className="border-brown-800 text-cream-300">View Room Details</Button>
-                </Link>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Transactions dropdown */}

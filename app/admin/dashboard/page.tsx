@@ -8,9 +8,6 @@ import { Loader as Loader2, LogOut, UtensilsCrossed, ShoppingBag } from "lucide-
 import { toast } from "sonner";
 
 interface SummaryData {
-  totalRooms: number;
-  totalFacilities: number;
-  totalServices: number;
   todayCheckIns: number;
   todayCheckOuts: number;
   revenueToday: number;
@@ -28,9 +25,6 @@ interface Reservation {
 
 export default function DashboardPage() {
   const [summary, setSummary] = useState<SummaryData>({
-    totalRooms: 0,
-    totalFacilities: 0,
-    totalServices: 0,
     todayCheckIns: 0,
     todayCheckOuts: 0,
     revenueToday: 0,
@@ -44,25 +38,13 @@ export default function DashboardPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [roomsRes, facilitiesRes, servicesRes, reservationsRes] = await Promise.all([
-          fetch("/api/rooms", { credentials: "include" }),
-          fetch("/api/facilities", { credentials: "include" }),
-          fetch("/api/service", { credentials: "include" }),
-          fetch("/api/reservation", { credentials: "include" }),
-        ]);
+        const reservationsRes = await fetch("/api/reservation", { credentials: "include" });
 
-        if (!roomsRes.ok || !facilitiesRes.ok || !servicesRes.ok || !reservationsRes.ok) {
+        if (!reservationsRes.ok) {
           throw new Error("Failed to fetch data");
         }
 
-        const roomsData = await roomsRes.json();
-        const facilitiesData = await facilitiesRes.json();
-        const servicesData = await servicesRes.json();
         const reservationsData = await reservationsRes.json();
-
-        const rooms = roomsData.rooms || [];
-        const allFacilities = facilitiesData.facilities || [];
-        const services = servicesData.services || [];
         const allReservations = reservationsData.reservations || [];
 
         const today = new Date().toISOString().split("T")[0];
@@ -80,9 +62,6 @@ export default function DashboardPage() {
         );
 
         setSummary({
-          totalRooms: rooms.length,
-          totalFacilities: allFacilities.length,
-          totalServices: services.length,
           todayCheckIns,
           todayCheckOuts,
           revenueToday,
@@ -123,19 +102,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4">
-          <Card className="bg-brown-900 border-brown-800">
-            <CardHeader className="pb-2"><CardTitle className="text-cream-100 text-xs md:text-sm font-medium">Total Rooms</CardTitle></CardHeader>
-            <CardContent><div className="text-xl md:text-2xl font-bold text-cream-100">{summary.totalRooms}</div><p className="text-xs text-cream-300 mt-1">Active</p></CardContent>
-          </Card>
-          <Card className="bg-brown-900 border-brown-800">
-            <CardHeader className="pb-2"><CardTitle className="text-cream-100 text-xs md:text-sm font-medium">Facilities</CardTitle></CardHeader>
-            <CardContent><div className="text-xl md:text-2xl font-bold text-cream-100">{summary.totalFacilities}</div><p className="text-xs text-cream-300 mt-1">Available</p></CardContent>
-          </Card>
-          <Card className="bg-brown-900 border-brown-800">
-            <CardHeader className="pb-2"><CardTitle className="text-cream-100 text-xs md:text-sm font-medium">Services</CardTitle></CardHeader>
-            <CardContent><div className="text-xl md:text-2xl font-bold text-cream-100">{summary.totalServices}</div><p className="text-xs text-cream-300 mt-1">Total</p></CardContent>
-          </Card>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
           <Card className="bg-brown-900 border-brown-800">
             <CardHeader className="pb-2"><CardTitle className="text-cream-100 text-xs md:text-sm font-medium">Check-ins</CardTitle></CardHeader>
             <CardContent><div className="text-xl md:text-2xl font-bold text-cream-100">{summary.todayCheckIns}</div><p className="text-xs text-cream-300 mt-1">Today</p></CardContent>
