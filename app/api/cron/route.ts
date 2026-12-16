@@ -4,7 +4,6 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, schema } from "@/lib/db";
 import { eq, and, lt, lte } from "drizzle-orm";
-import { increaseRoomAvailableCount } from "@/lib/services/room.service";
 import { sendHtmlEmail } from "@/lib/providers/mailer";
 import { getCheckoutTime, CHECKOUT_TIME_LABEL } from "@/lib/db/enums/ReservationStatus";
 
@@ -55,7 +54,6 @@ export async function GET(request: NextRequest) {
     );
     for (const r of checkedIn) {
       await db.update(schema.reservation).set({ status: "checked_out" }).where(eq(schema.reservation.id, r.id));
-      await increaseRoomAvailableCount(r.roomId);
     }
 
     // 2. Send reminder emails to checked-in guests

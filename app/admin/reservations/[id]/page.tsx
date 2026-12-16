@@ -24,16 +24,6 @@ interface Transaction {
 interface RoomDetail {
   id: string;
   name: string;
-  description: string;
-  experienceDescription: string;
-  bedType: string;
-  price: number;
-  images: string[];
-  capacity: number;
-  guestsAllowed: number;
-  availableCount: number;
-  amenities: string[];
-  features: string[];
 }
 
 interface ReservationDetail {
@@ -48,11 +38,10 @@ interface ReservationDetail {
   numberOfGuests: number;
   numAdults: number;
   numChildren: number;
-  roomId: string;
+  roomId: string | null;
   nights: number;
   createdAt: string;
   checkinToken: string | null;
-  room?: RoomDetail;
   transactions?: Transaction[];
   paymentStatus?: string;
 }

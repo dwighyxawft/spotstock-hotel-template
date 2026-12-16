@@ -1,10 +1,8 @@
 import { getDb, schema } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import type { Reservation } from "@/lib/db/schema";
-import { CreateReservationInput, CreateManualReservationInput } from "@/lib/dtos";
-import { createTransaction, updateTransactionById, findTransactionsByReservationId } from "./transaction.service";
-import { initializeTransaction, refundTransaction } from "@/lib/providers/paystack";
-import { v4 as uuidv4 } from "uuid";
+import { findTransactionsByReservationId } from "./transaction.service";
+import { refundTransaction } from "@/lib/providers/paystack";
 import { sendHtmlEmail } from "@/lib/providers/mailer";
 import { getCheckoutTime, CHECKOUT_TIME_LABEL } from "@/lib/db/enums/ReservationStatus";
 import bcrypt from "bcryptjs";
@@ -25,7 +23,7 @@ interface FrontendReservation {
   status: string;
   checkinToken: string | null;
   createdAt: string;
-  room?: any;
+  room?: never;
   transactions?: any[];
   paymentStatus?: string;
 }
@@ -87,7 +85,7 @@ async function sendReservationConfirmationEmail(reservationId: string): Promise<
       "reservation-confirmation",
       {
         name: reservation.guestName,
-        room: reservation.room?.name || "Room",
+        room: "Room",
         checkInDate: new Date(reservation.checkInDate).toLocaleDateString("en-NG", { year: "numeric", month: "long", day: "numeric" }),
         checkOutDate: new Date(reservation.checkOutDate).toLocaleDateString("en-NG", { year: "numeric", month: "long", day: "numeric" }),
         nights: reservation.nights,

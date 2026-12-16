@@ -131,25 +131,8 @@ export default function GalleryPage() {
   const [lightbox, setLightbox] = useState<number | null>(null);
 
   useEffect(() => {
-    fetch("/api/rooms")
-      .then((r) => r.json())
-      .then((data) => {
-        const gallery: GalleryImage[] = [...featuredGallery];
-        if (data.rooms) {
-          for (const room of data.rooms) {
-            const imgs: string[] = room.images || [];
-            imgs.forEach((url: string, idx: number) => {
-              gallery.push({ id: `${room.id}-${idx}`, title: room.name || room.title || "Room", imageUrl: url, category: "Room" });
-            });
-          }
-        }
-        setImages(gallery);
-        setLoading(false);
-      })
-      .catch(() => {
-        setImages(featuredGallery);
-        setLoading(false);
-      });
+    setImages(featuredGallery);
+    setLoading(false);
   }, []);
 
   // Hide any image that fails to load so there are never broken tiles
