@@ -1,7 +1,6 @@
 import { getDb, schema } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import type { Transaction } from "@/lib/db/schema";
-import { cascadeReservationFromTransaction } from "./reservation.service";
 
 async function lazyCascadeCustomOrder(transactionId: number, status: string): Promise<void> {
   const { cascadeCustomOrderFromTransaction } = await import("./custom-order.service");
@@ -10,7 +9,6 @@ async function lazyCascadeCustomOrder(transactionId: number, status: string): Pr
 
 interface FrontendTransaction {
   id: string;
-  reservationId: string;
   amount: number;
   paymentMethod: string;
   transactionReference: string;
@@ -24,7 +22,6 @@ interface FrontendTransaction {
 function transformTransactionForFrontend(t: Transaction): FrontendTransaction {
   return {
     id: String(t.id),
-    reservationId: "",
     amount: t.amount,
     paymentMethod: t.channel,
     transactionReference: t.reference,
@@ -36,15 +33,7 @@ function transformTransactionForFrontend(t: Transaction): FrontendTransaction {
   };
 }
 
-async function enrichWithReservationId(t: Transaction, db: ReturnType<typeof getDb>): Promise<FrontendTransaction> {
-  const [reservation] = await db.select().from(schema.reservation).where(eq(schema.reservation.transactionId, t.id));
-  const transformed = transformTransactionForFrontend(t);
-  transformed.reservationId = reservation?.id || "";
-  return transformed;
-}
-
 export async function createTransaction(data: {
-  reservationId: string;
   amount: number;
   paymentMethod: string;
   status: string;
@@ -53,7 +42,7 @@ export async function createTransaction(data: {
   acctNumber?: string;
   acctName?: string;
   bankName?: string;
-}): Promise<{ transaction: Transaction; authUrl: string }> {
+}): Promise<{ transaction: Transaction }> {
   const db = getDb();
   const [transaction] = await db.insert(schema.transactions).values({
     reference: data.transactionReference || "",
@@ -69,41 +58,30 @@ export async function createTransaction(data: {
     refunded: false,
   }).returning();
 
-  return { transaction, authUrl: "" };
+  return { transaction };
 }
 
 export async function findAllTransactions(): Promise<FrontendTransaction[]> {
   const db = getDb();
   const transactions = await db.select().from(schema.transactions);
-  return Promise.all(transactions.map(t => enrichWithReservationId(t, db)));
+  return transactions.map(transformTransactionForFrontend);
 }
 
 export async function findTransactionById(id: string): Promise<FrontendTransaction | null> {
   const db = getDb();
   const [transaction] = await db.select().from(schema.transactions).where(eq(schema.transactions.id, Number(id)));
   if (!transaction) return null;
-  return enrichWithReservationId(transaction, db);
-}
-
-export async function findTransactionsByReservationId(reservationId: string): Promise<FrontendTransaction[]> {
-  const db = getDb();
-  const [reservation] = await db.select().from(schema.reservation).where(eq(schema.reservation.id, reservationId));
-  if (!reservation) return [];
-  const [transaction] = await db.select().from(schema.transactions).where(eq(schema.transactions.id, reservation.transactionId));
-  if (!transaction) return [];
-  const transformed = transformTransactionForFrontend(transaction);
-  transformed.reservationId = reservationId;
-  return [transformed];
+  return transformTransactionForFrontend(transaction);
 }
 
 export async function findTransactionByReference(reference: string): Promise<FrontendTransaction | null> {
   const db = getDb();
   const [transaction] = await db.select().from(schema.transactions).where(eq(schema.transactions.reference, reference));
   if (!transaction) return null;
-  return enrichWithReservationId(transaction, db);
+  return transformTransactionForFrontend(transaction);
 }
 
-export async function updateTransactionById(id: number, data: { reservationId?: string; customerEmail?: string; status?: string; reference?: string; acctNumber?: string; acctName?: string; bankName?: string }): Promise<void> {
+export async function updateTransactionById(id: number, data: { customerEmail?: string; status?: string; reference?: string; acctNumber?: string; acctName?: string; bankName?: string }): Promise<void> {
   const db = getDb();
   const updateData: Record<string, unknown> = {};
   if (data.reference !== undefined) updateData.reference = data.reference;
@@ -120,7 +98,6 @@ export async function updateTransactionById(id: number, data: { reservationId?: 
 export async function updateTransactionStatus(id: string, status: string): Promise<FrontendTransaction | null> {
   const db = getDb();
   await db.update(schema.transactions).set({ status }).where(eq(schema.transactions.id, Number(id)));
-  await cascadeReservationFromTransaction(Number(id), status);
   await lazyCascadeCustomOrder(Number(id), status);
   return findTransactionById(id);
 }
@@ -130,7 +107,6 @@ export async function updateTransactionByReference(reference: string, status: st
   const transaction = await findTransactionByReference(reference);
   if (!transaction) return null;
   await db.update(schema.transactions).set({ status }).where(eq(schema.transactions.id, Number(transaction.id)));
-  await cascadeReservationFromTransaction(Number(transaction.id), status);
   await lazyCascadeCustomOrder(Number(transaction.id), status);
   return findTransactionById(String(transaction.id));
 }
@@ -149,7 +125,6 @@ export async function handleChargeSuccess(data: { reference: string }): Promise<
   await db.update(schema.transactions)
     .set({ status: "paid", reference: data.reference })
     .where(eq(schema.transactions.id, transaction.id));
-  await cascadeReservationFromTransaction(transaction.id, "paid");
   await lazyCascadeCustomOrder(transaction.id, "paid");
 }
 
@@ -160,7 +135,6 @@ export async function handleRefundProcessed(data: { transaction_reference: strin
   await db.update(schema.transactions)
     .set({ status: "refunded", refunded: true, refundedAt: new Date() })
     .where(eq(schema.transactions.id, transaction.id));
-  await cascadeReservationFromTransaction(transaction.id, "refunded");
   await lazyCascadeCustomOrder(transaction.id, "refunded");
 }
 
@@ -175,7 +149,6 @@ export async function confirmTransactionPaid(transactionId: string): Promise<Fro
   await db.update(schema.transactions)
     .set({ status: "paid" })
     .where(eq(schema.transactions.id, transaction.id));
-  await cascadeReservationFromTransaction(transaction.id, "paid");
   await lazyCascadeCustomOrder(transaction.id, "paid");
   return findTransactionById(transactionId);
 }

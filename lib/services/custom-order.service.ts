@@ -453,7 +453,6 @@ export async function createCustomOrder(data: CreateOrderData & { paymentMethod:
   const ref = uuidv4();
 
   const { transaction } = await lazyCreateTransaction({
-    reservationId: "",
     amount: data.amount,
     paymentMethod: data.paymentMethod,
     status: "pending",
@@ -473,12 +472,11 @@ export async function createCustomOrder(data: CreateOrderData & { paymentMethod:
     amount: data.amount,
   }).returning();
 
-  await lazyUpdateTransactionById(transaction.id, { reservationId: order.id });
   await insertOrderItems(order.id, data);
 
   let authUrl = "";
   if (data.paymentMethod === "paystack") {
-    const callbackUrl = `${getBaseUrl()}/reservation/verify?type=custom-order&orderId=${order.id}`;
+    const callbackUrl = `${getBaseUrl()}/open-kitchen/orders?orderId=${order.id}`;
     const paystackResponse = await initializeTransaction(data.customerEmail, data.amount, ref, callbackUrl);
     authUrl = paystackResponse?.data?.authorization_url || "";
     if (!authUrl) {
@@ -494,7 +492,6 @@ export async function createBankTransferCustomOrder(data: CreateOrderData): Prom
   const ref = `TRF-${uuidv4()}`;
 
   const { transaction } = await lazyCreateTransaction({
-    reservationId: "",
     amount: data.amount,
     paymentMethod: "transfer",
     status: "pending",
@@ -514,7 +511,6 @@ export async function createBankTransferCustomOrder(data: CreateOrderData): Prom
     amount: data.amount,
   }).returning();
 
-  await lazyUpdateTransactionById(transaction.id, { reservationId: order.id });
   await insertOrderItems(order.id, data);
 
   return { order: await transformOrderForFrontend(order) };
@@ -527,7 +523,6 @@ export async function createManualCustomOrder(data: CreateOrderData & { status?:
   const paymentMethod = data.paymentMethod || "cash";
 
   const { transaction } = await lazyCreateTransaction({
-    reservationId: "",
     amount: data.amount,
     paymentMethod,
     status: isPaid ? "paid" : "pending",
@@ -558,7 +553,6 @@ export async function createManualCustomOrder(data: CreateOrderData & { status?:
     amount: data.amount,
   }).returning();
 
-  await lazyUpdateTransactionById(transaction.id, { reservationId: order.id });
   await insertOrderItems(order.id, data);
 
   if (isPaid && plainCodeForEmail) {

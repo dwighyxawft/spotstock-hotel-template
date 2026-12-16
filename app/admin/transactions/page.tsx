@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -12,12 +11,11 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Loader as Loader2, CreditCard, ArrowLeft, Eye, RotateCcw, CircleCheck as CheckCircle2 } from "lucide-react";
+import { Loader as Loader2, CreditCard, ArrowLeft, RotateCcw, CircleCheck as CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface Transaction {
   id: string;
-  reservationId: string;
   amount: number;
   paymentMethod: string;
   transactionReference: string;
@@ -71,7 +69,7 @@ export default function TransactionsPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Failed to confirm");
       setTransactions(prev => prev.map(t => t.id === confirmPaidTx.id ? { ...t, status: "paid" } : t));
-      toast.success("Transaction confirmed as paid. Check-in token sent to guest.");
+      toast.success("Transaction confirmed as paid.");
       setConfirmPaidTx(null);
     } catch (error: any) {
       toast.error(error.message || "Failed to confirm transaction");
@@ -112,7 +110,7 @@ export default function TransactionsPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl md:text-4xl font-bold text-cream-100">Transactions</h1>
-          <p className="text-cream-300 mt-2 text-sm md:text-base">View and manage all payment transactions. Confirming a transaction as paid will send a check-in token to the guest.</p>
+          <p className="text-cream-300 mt-2 text-sm md:text-base">View and manage all payment transactions for custom orders.</p>
         </div>
 
         {transactions.length > 0 ? (
@@ -157,13 +155,9 @@ export default function TransactionsPage() {
                       </div>
                     </td>
                     <td className="p-3">
-                      {tx.reservationId && (
-                        <Link href={`/admin/reservations/${tx.reservationId}`}>
-                          <Button size="sm" variant="outline" className="border-brown-800 text-gold-500 flex items-center gap-1 h-8">
-                            <Eye className="w-3 h-3" /> View
-                          </Button>
-                        </Link>
-                      )}
+                      {tx.status === "paid" ? (
+                        <span className="text-xs text-green-300">Paid</span>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -184,7 +178,7 @@ export default function TransactionsPage() {
           <DialogHeader>
             <DialogTitle className="text-cream-100">Confirm Transaction as Paid</DialogTitle>
             <DialogDescription className="text-cream-300">
-              You are about to confirm that this transaction has been paid. This will move the linked reservation to "Paid (Not Checked In)" and send a check-in token to the guest's email.
+              You are about to confirm that this transaction has been paid. Custom orders linked to this transaction will be marked as paid.
             </DialogDescription>
           </DialogHeader>
           {confirmPaidTx && (

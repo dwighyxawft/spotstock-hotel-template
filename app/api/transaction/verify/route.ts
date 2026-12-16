@@ -24,25 +24,19 @@ export async function GET(request: NextRequest) {
 
     const updatedTransaction = await updateTransactionByReference(reference, "paid");
 
-    let reservationId = "";
     let customOrderId = "";
     if (updatedTransaction) {
       const db = getDb();
-      const [reservation] = await db.select().from(schema.reservation).where(eq(schema.reservation.transactionId, Number(updatedTransaction.id)));
-      reservationId = reservation?.id || "";
-
-      if (!reservation) {
-        const [customOrder] = await db.select().from(schema.customOrder).where(eq(schema.customOrder.transactionId, Number(updatedTransaction.id)));
-        customOrderId = customOrder?.id || "";
-        if (customOrder) {
-          const { updateCustomOrderStatus, generatePickupCodeForOrder } = await import("@/lib/services/custom-order.service");
-          await updateCustomOrderStatus(customOrder.id, "paid");
-          await generatePickupCodeForOrder(customOrder.id);
-        }
+      const [customOrder] = await db.select().from(schema.customOrder).where(eq(schema.customOrder.transactionId, Number(updatedTransaction.id)));
+      customOrderId = customOrder?.id || "";
+      if (customOrder) {
+        const { updateCustomOrderStatus, generatePickupCodeForOrder } = await import("@/lib/services/custom-order.service");
+        await updateCustomOrderStatus(customOrder.id, "paid");
+        await generatePickupCodeForOrder(customOrder.id);
       }
     }
 
-    return NextResponse.json({ verified: true, reservationId, customOrderId, orderType, orderId }, { status: 200 });
+    return NextResponse.json({ verified: true, customOrderId, orderType, orderId }, { status: 200 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }

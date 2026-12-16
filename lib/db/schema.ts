@@ -9,6 +9,8 @@ import {
   numeric,
   serial,
   jsonb,
+  date,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
@@ -49,28 +51,6 @@ export const transactions = pgTable("transactions", {
   authorizationCode: varchar("authorizationCode"),
   refunded: boolean("refunded").default(false).notNull(),
   refundedAt: timestamp("refundedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
-
-// ---------- reservation ----------
-export const reservation = pgTable("reservation", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  // Legacy column: rooms moved to SpotStock; FK dropped and column kept nullable for old rows.
-  roomId: uuid("roomId"),
-  transactionId: integer("transactionId").notNull().references(() => transactions.id),
-  clientName: varchar("clientName").notNull(),
-  clientEmail: varchar("clientEmail").notNull(),
-  clientPhone: varchar("clientPhone").notNull(),
-  status: varchar("status").notNull(),
-  checkInDate: timestamp("checkInDate").notNull(),
-  checkOutDate: timestamp("checkOutDate").notNull(),
-  nights: integer("nights").notNull(),
-  numGuests: integer("numGuests").notNull(),
-  numAdults: integer("numAdults").notNull(),
-  numChildren: integer("numChildren").notNull(),
-  amount: integer("amount").notNull(),
-  checkinToken: varchar("checkinToken"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
@@ -131,13 +111,101 @@ export const menu = pgTable("menu", {
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
-// ---------- relations (for query API .with syntax) ----------
-export const reservationRelations = relations(reservation, ({ one }) => ({
-  transaction: one(transactions, { fields: [reservation.transactionId], references: [transactions.id] }),
+// ---------- guests (booking identity; no guest login) ----------
+export const guests = pgTable("guests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: varchar("name").notNull(),
+  nameKey: varchar("nameKey").notNull(),
+  email: varchar("email").notNull(),
+  phone: varchar("phone").notNull(),
+  spotstockSubject: varchar("spotstockSubject", { length: 100 }).notNull().unique(),
+  spotstockStatus: varchar("spotstockStatus").default("not_linked").notNull(),
+  spotstockLinkedAt: timestamp("spotstockLinkedAt"),
+  spotstockLastError: varchar("spotstockLastError"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+}, (t) => ({
+  guestIdentityIdx: uniqueIndex("guests_email_phone_namekey_unique").on(t.email, t.phone, t.nameKey),
 }));
 
-export const transactionsRelations = relations(transactions, ({ one }) => ({
-  reservation: one(reservation, { fields: [transactions.id], references: [reservation.transactionId] }),
+// ---------- booking_requests (guest bookings backed by SpotStock) ----------
+export const bookingRequests = pgTable("booking_requests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  publicToken: varchar("publicToken").notNull().unique(),
+  guestId: uuid("guestId").notNull().references(() => guests.id),
+  roomTypeId: integer("roomTypeId"),
+  roomTypeName: varchar("roomTypeName").notNull(),
+  numberOfRooms: integer("numberOfRooms").notNull(),
+  adults: integer("adults").notNull(),
+  children: integer("children").notNull(),
+  specialRequests: text("specialRequests"),
+  checkIn: date("checkIn").notNull(),
+  checkOut: date("checkOut").notNull(),
+  nights: integer("nights").notNull(),
+  estimatedAmount: varchar("estimatedAmount").notNull(),
+  currency: varchar("currency").notNull(),
+  externalReference: varchar("externalReference").notNull().unique(),
+  idempotencyKey: varchar("idempotencyKey").notNull().unique(),
+  spotstockBookingId: integer("spotstockBookingId").unique(),
+  spotstockStatus: varchar("spotstockStatus"),
+  amount: varchar("amount"),
+  reservationState: varchar("reservationState"),
+  reservationExpiresAt: timestamp("reservationExpiresAt"),
+  submittedAt: timestamp("submittedAt"),
+  localStatus: varchar("localStatus").default("creating").notNull(),
+  lastError: varchar("lastError"),
+  confirmationEmailSentAt: timestamp("confirmationEmailSentAt"),
+  paymentEmailSentAt: timestamp("paymentEmailSentAt"),
+  staffEmailSentAt: timestamp("staffEmailSentAt"),
+  lastRefreshedAt: timestamp("lastRefreshedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+// ---------- booking_payments (one SpotStock/Paystack reference per booking) ----------
+export const bookingPayments = pgTable("booking_payments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  bookingRequestId: uuid("bookingRequestId").notNull().unique().references(() => bookingRequests.id),
+  reference: varchar("reference").notNull().unique(),
+  amountMinor: integer("amountMinor").notNull(),
+  currency: varchar("currency").notNull(),
+  paystackAuthorizationUrl: text("paystackAuthorizationUrl"),
+  paystackAccessCode: varchar("paystackAccessCode"),
+  localStatus: varchar("localStatus").default("pending").notNull(),
+  paidAt: timestamp("paidAt"),
+  paystackChannel: varchar("paystackChannel"),
+  spotstockVerifyStatus: varchar("spotstockVerifyStatus").default("not_verified").notNull(),
+  receiptStatus: varchar("receiptStatus"),
+  advanceStatus: varchar("advanceStatus"),
+  automaticFailure: varchar("automaticFailure"),
+  settlementStatus: varchar("settlementStatus"),
+  exception: varchar("exception"),
+  verifyAttempts: integer("verifyAttempts").default(0).notNull(),
+  lastVerifyError: varchar("lastVerifyError"),
+  lastVerifiedAt: timestamp("lastVerifiedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+// ---------- webhook_events (idempotency for provider webhooks) ----------
+export const webhookEvents = pgTable("webhook_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  provider: varchar("provider").notNull(),
+  eventKey: varchar("eventKey").notNull().unique(),
+  receivedAt: timestamp("receivedAt").defaultNow().notNull(),
+});
+
+// ---------- relations (for query API .with syntax) ----------
+export const bookingRequestRelations = relations(bookingRequests, ({ one }) => ({
+  guest: one(guests, { fields: [bookingRequests.guestId], references: [guests.id] }),
+}));
+
+export const bookingPaymentRelations = relations(bookingPayments, ({ one }) => ({
+  bookingRequest: one(bookingRequests, { fields: [bookingPayments.bookingRequestId], references: [bookingRequests.id] }),
+}));
+
+export const guestRelations = relations(guests, ({ many }) => ({
+  bookings: many(bookingRequests),
 }));
 
 export const menuRelations = relations(menu, ({ one }) => ({
@@ -219,8 +287,14 @@ export type Admin = typeof admin.$inferSelect;
 export type NewAdmin = typeof admin.$inferInsert;
 export type RoomTypeMedia = typeof roomTypeMedia.$inferSelect;
 export type NewRoomTypeMedia = typeof roomTypeMedia.$inferInsert;
-export type Reservation = typeof reservation.$inferSelect;
-export type NewReservation = typeof reservation.$inferInsert;
+export type Guest = typeof guests.$inferSelect;
+export type NewGuest = typeof guests.$inferInsert;
+export type BookingRequest = typeof bookingRequests.$inferSelect;
+export type NewBookingRequest = typeof bookingRequests.$inferInsert;
+export type BookingPayment = typeof bookingPayments.$inferSelect;
+export type NewBookingPayment = typeof bookingPayments.$inferInsert;
+export type WebhookEvent = typeof webhookEvents.$inferSelect;
+export type NewWebhookEvent = typeof webhookEvents.$inferInsert;
 export type Transaction = typeof transactions.$inferSelect;
 export type NewTransaction = typeof transactions.$inferInsert;
 export type Complaint = typeof complaints.$inferSelect;

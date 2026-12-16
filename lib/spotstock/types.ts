@@ -87,3 +87,56 @@ export interface AvailabilityQuery {
   adults?: number;
   children?: number;
 }
+
+export interface CreateBookingRequestInput {
+  external_reference: string;
+  customer_subject: string;
+  room_type_id: number;
+  number_of_rooms: number;
+  check_in: string;
+  check_out: string;
+}
+
+export interface BookingReservation {
+  state: string;
+  expires_at: string | null;
+}
+
+export interface BookingRequest {
+  id: number;
+  external_reference: string;
+  status: string;
+  submitted_at: string;
+  currency: string;
+  /** Decimal string. */
+  amount: string;
+  reservation: BookingReservation;
+  room_type_id: number;
+  number_of_rooms: number;
+  check_in: string;
+  check_out: string;
+}
+
+export interface BookingRequestResponse {
+  data: BookingRequest;
+}
+
+export type AdvanceStatus = "applied" | "refund_recorded" | "unapplied" | null;
+
+export interface SpotstockPayment {
+  reference: string;
+  kind: "order" | "booking";
+  transaction_id: number;
+  /** Integer minor units. */
+  amount_minor: number;
+  currency: string;
+  receipt_status: string;
+  exception: string | null;
+  advance_status: AdvanceStatus;
+  automatic_failure: string | null;
+  settlement_status: "settled" | "unsettled";
+}
+
+export interface SpotstockPaymentResponse {
+  data: SpotstockPayment;
+}
