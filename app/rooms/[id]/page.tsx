@@ -1,105 +1,10 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import { siteImages } from "@/lib/site-images";
-import { getRoomType, getRoomTypeRate, getRoomTypeAvailability, AvailabilityValidationError } from "@/lib/spotstock/hotel";
-import { getRoomTypeMedia } from "@/lib/services/room-type-media.service";
-import { formatMoney } from "@/lib/format";
-import { isProviderOutage, UNAVAILABLE_MESSAGE } from "@/lib/spotstock-errors";
-import BookingForm from "./BookingForm";
-import { Users, CalendarDays, BedDouble } from "lucide-react";
+if (!room) notFound();
+  const roomData: NonNullable<typeof room> = room;
+  const roomData = room;
 
-interface PageProps {
-  params: { id: string };
-  searchParams: Record<string, string | string[] | undefined>;
-}
-
-function firstParam(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-async function AvailabilityResult({
-  roomId,
-  checkIn,
-  checkOut,
-  adults,
-  children,
-}: {
-  roomId: number;
-  checkIn: string;
-  checkOut: string;
-  adults?: number;
-  children?: number;
-}) {
-  try {
-    const availability = await getRoomTypeAvailability(roomId, {
-      checkIn,
-      checkOut,
-      adults,
-      children,
-    });
-    const available = availability?.available_rooms;
-    if (available === null || available === undefined) {
-      return <p className="text-cream-300">Availability is unknown for these dates. Please contact the hotel.</p>;
-    }
-    if (available <= 0) {
-      return <p className="text-red-300 font-semibold">Not available for these dates</p>;
-    }
-    return (
-      <p className="text-green-300 font-semibold">
-        {available} {available === 1 ? "room is" : "rooms are"} available for these dates
-      </p>
-    );
-  } catch (error) {
-    if (error instanceof AvailabilityValidationError) {
-      return <p className="text-yellow-300">{error.message}</p>;
-    }
-    console.error("Availability check failed:", error instanceof Error ? (error as any).status : error);
-    return <p className="text-cream-300">{UNAVAILABLE_MESSAGE}</p>;
-  }
-}
-
-export default async function RoomDetailPage({ params, searchParams }: PageProps) {
-  const id = Number(params.id);
-  if (!Number.isInteger(id) || id <= 0) notFound();
-
-  let room: Awaited<ReturnType<typeof getRoomType>> = null;
-  let rate = null as Awaited<ReturnType<typeof getRoomTypeRate>>;
-  let outage = false;
-
-  try {
-    [room, rate] = await Promise.all([getRoomType(id), getRoomTypeRate(id)]);
-  } catch (error) {
-    if (isProviderOutage(error)) {
-      outage = true;
-      console.error("Room detail failed:", (error as any).status);
-    } else {
-      console.error("Room detail failed unexpectedly:", error);
-      outage = true;
-    }
-  }
-
-  if (outage) {
-    return (
-      <main className="bg-charcoal-950 min-h-screen">
-        <Header />
-        <section className="py-32 text-center px-4">
-          <p className="text-cream-400 text-lg">{UNAVAILABLE_MESSAGE}</p>
-          <Link href="/rooms" className="btn-gold inline-block mt-8 px-6 py-3 rounded-md font-semibold">
-            Back to Rooms
-          </Link>
-        </section>
-        <Footer />
-      </main>
-    );
-  }
-
-  if (!room) notFound();
-
-  const images = await getRoomTypeMedia(room.id);
-  const nightlyRate = rate?.nightly_rate ?? room.base_nightly_rate;
-  const rateCurrency = rate?.currency ?? room.currency;
+  const images = await getRoomTypeMedia(roomData.id);
+  const nightlyRate = rate?.nightly_rate ?? roomData.base_nightly_rate;
+  const rateCurrency = rate?.currency ?? roomData.currency;
 
   const checkIn = firstParam(searchParams.checkIn);
   const checkOut = firstParam(searchParams.checkOut);
@@ -109,8 +14,8 @@ export default async function RoomDetailPage({ params, searchParams }: PageProps
   const children = childrenRaw ? Number(childrenRaw) : undefined;
   const today = todayInLagos();
 
-  const capacityAdults = room.capacity?.adults ?? 2;
-  const capacityChildren = room.capacity?.children ?? 0;
+  const capacityAdults = roomData.capacity?.adults ?? 2;
+  const capacityChildren = roomData.capacity?.children ?? 0;
   const capacityLabel = [
     `${capacityAdults} adult${capacityAdults === 1 ? "" : "s"}`,
     capacityChildren > 0 ? `${capacityChildren} child${capacityChildren === 1 ? "" : "ren"}` : null,
@@ -137,13 +42,13 @@ export default async function RoomDetailPage({ params, searchParams }: PageProps
             {images.length > 0 ? (
               <div className="grid gap-3">
                 <div className="aspect-[4/3] rounded-2xl overflow-hidden">
-                  <img src={images[0]} alt={room.name} className="w-full h-full object-cover" />
+                  <img src={images[0]} alt={roomData.name} className="w-full h-full object-cover" />
                 </div>
                 {images.length > 1 && (
                   <div className="grid grid-cols-3 gap-3">
                     {images.slice(1, 4).map((img, i) => (
                       <div key={i} className="aspect-square rounded-xl overflow-hidden">
-                        <img src={img} alt={`${room.name} photo ${i + 2}`} className="w-full h-full object-cover" />
+                        <img src={img} alt={`${roomData.name} photo ${i + 2}`} className="w-full h-full object-cover" />
                       </div>
                     ))}
                   </div>
@@ -158,16 +63,16 @@ export default async function RoomDetailPage({ params, searchParams }: PageProps
 
           {/* Details */}
           <div>
-            <h1 className="text-4xl md:text-5xl font-bold text-cream-100 mb-4">{room.name}</h1>
+            <h1 className="text-4xl md:text-5xl font-bold text-cream-100 mb-4">{roomData.name}</h1>
             <div className="flex items-center gap-4 text-cream-300 mb-6">
               <span className="flex items-center gap-2">
                 <Users className="w-5 h-5 text-gold-500" /> {capacityLabel}
               </span>
               <span className="flex items-center gap-2">
-                <BedDouble className="w-5 h-5 text-gold-500" /> Room {room.id}
+                <BedDouble className="w-5 h-5 text-gold-500" /> Room {roomData.id}
               </span>
             </div>
-            {room.description && <p className="text-cream-400 leading-relaxed mb-6">{room.description}</p>}
+            {roomData.description && <p className="text-cream-400 leading-relaxed mb-6">{roomData.description}</p>}
             <p className="text-3xl font-bold text-gold-400 mb-8">
               {formatMoney(nightlyRate, rateCurrency)}
               <span className="text-cream-500 text-base font-normal"> / night</span>
@@ -240,14 +145,14 @@ export default async function RoomDetailPage({ params, searchParams }: PageProps
 
               {checkIn && checkOut && (
                 <div className="mt-4 text-sm">
-                  <AvailabilityResult roomId={room.id} checkIn={checkIn} checkOut={checkOut} adults={adults} children={children} />
+                  <AvailabilityResult roomId={roomData.id} checkIn={checkIn} checkOut={checkOut} adults={adults} children={children} />
                 </div>
               )}
             </div>
 
             {/* Booking form */}
             <BookingForm
-              roomTypeId={room.id}
+              roomTypeId={roomData.id}
               capacityAdults={capacityAdults}
               capacityChildren={capacityChildren}
               nightlyRate={nightlyRate}

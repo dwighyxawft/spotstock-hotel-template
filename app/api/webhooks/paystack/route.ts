@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
-  let event: { event?: string; data?: { reference?: string; amount?: number; currency?: string; channel?: string } };
+  let event: { event?: string; data?: Record<string, unknown> };
   try {
     event = JSON.parse(rawBody);
   } catch {
@@ -38,9 +38,10 @@ export async function POST(request: NextRequest) {
 
   if (event.event !== "charge.success") {
     // Legacy refund events still flow through.
-    if (event.event === "refund.processed" && event.data?.transaction_reference) {
+    const refundRef = event.data ? (event.data["transaction_reference"] as string | undefined) : undefined;
+    if (event.event === "refund.processed" && refundRef) {
       try {
-        await handleRefundProcessed(event.data as { transaction_reference: string });
+        await handleRefundProcessed({ transaction_reference: refundRef });
       } catch (error) {
         console.error("Legacy refund webhook failed");
       }
@@ -136,7 +137,7 @@ export async function POST(request: NextRequest) {
 
   // Legacy path: custom orders (must keep working untouched).
   try {
-    await handleChargeSuccess(data as { reference: string });
+    await handleChargeSuccess({ reference: data.reference });
   } catch (error: any) {
     const msg = error?.message || "";
     if (!msg.includes("not found")) {

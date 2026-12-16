@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "crypto";
 import { getDb, schema } from "@/lib/db";
 import { and, eq } from "drizzle-orm";
-import { onboardCustomer, isSpotStockError } from "@/lib/spotstock";
+import { isSpotStockError } from "@/lib/spotstock/errors";
 import { normalizeName, normalizeEmail, normalizePhone } from "./normalize";
 
 export type Guest = typeof schema.guests.$inferSelect;

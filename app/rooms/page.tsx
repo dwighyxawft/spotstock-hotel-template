@@ -115,7 +115,7 @@ async function RoomsList({ searchParams }: PageProps) {
     );
   } catch (error) {
     if (isProviderOutage(error)) {
-      console.error("Rooms listing failed:", error instanceof Error ? error.status : error);
+      console.error("Rooms listing failed:", (error as any)?.status ?? error);
     } else {
       console.error("Rooms listing failed unexpectedly:", error);
     }

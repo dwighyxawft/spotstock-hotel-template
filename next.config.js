@@ -4,7 +4,7 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   images: { unoptimized: true },
-  experimental: { cpus: 1 },
+  experimental: { cpus: 1, serverActions: true },
   typescript: { ignoreBuildErrors: true },
 };
 

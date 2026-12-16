@@ -21,3 +21,4 @@ export {
   AvailabilityValidationError,
 } from "./hotel";
 export { onboardCustomer } from "./customers";
+export { isSpotStockError, SpotStockError } from "./errors";

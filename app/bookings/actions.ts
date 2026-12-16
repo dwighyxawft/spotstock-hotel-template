@@ -5,7 +5,7 @@ import { randomBytes, randomUUID } from "crypto";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getDb, schema } from "@/lib/db";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getRoomType, getRoomTypeAvailability } from "@/lib/spotstock/hotel";
 import { createBookingRequest } from "@/lib/spotstock/bookings";
 import { isSpotStockError } from "@/lib/spotstock/errors";
@@ -251,7 +251,6 @@ export async function payNow(publicToken: string): Promise<void> {
   if (!payment) {
     // One reference per SpotStock booking; create it through SpotStock first.
     const { createPaymentReference } = await import("@/lib/spotstock/payments");
-    const { getPayment } = await import("@/lib/spotstock/payments");
     const result = await createPaymentReference({ kind: "booking", transactionId: booking.spotstockBookingId });
     payment = await db
       .insert(schema.bookingPayments)
@@ -264,7 +263,6 @@ export async function payNow(publicToken: string): Promise<void> {
       })
       .returning()
       .then((rows) => rows[0]);
-    void getPayment;
   }
 
   if (payment.localStatus === "paid") redirect(`/bookings/${publicToken}?message=paid`);
