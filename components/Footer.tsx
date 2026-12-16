@@ -49,6 +49,7 @@ export default function Footer() {
                 { name: "About", href: "/about" },
                 { name: "Experience", href: "/experience" },
                 { name: "Facilities", href: "/facilities" },
+                { name: "Services", href: "/services" },
               ].map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="text-cream-400 hover:text-gold-400 transition-colors text-sm flex items-center gap-2">

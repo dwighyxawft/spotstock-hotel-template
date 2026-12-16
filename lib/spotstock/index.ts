@@ -10,3 +10,14 @@ export const spotstock = {
   bookings,
   payments,
 };
+
+export {
+  listRoomTypes,
+  getRoomType,
+  getRoomTypeRate,
+  getRoomTypeAvailability,
+  listFacilities,
+  listServices,
+  AvailabilityValidationError,
+} from "./hotel";
+export { onboardCustomer } from "./customers";

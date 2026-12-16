@@ -65,12 +65,14 @@ function validateStay(query: AvailabilityQuery): void {
   }
 }
 
-export async function listRoomTypes({ page = 1, perPage = 12 }: { page?: number; perPage?: number } = {}): Promise<Paginated<RoomType>> {
+export async function listRoomTypes(
+  { page = 1, perPage = 12, revalidate = 300 }: { page?: number; perPage?: number; revalidate?: number } = {}
+): Promise<Paginated<RoomType>> {
   const clampedPerPage = Math.min(Math.max(1, perPage), 50);
   const clampedPage = Math.min(Math.max(1, page), 10_000);
   const res = await spotstockClient.get<RoomTypeListResponse>("/hotel/room-types", {
     query: { page: clampedPage, per_page: clampedPerPage },
-    revalidate: 300,
+    revalidate,
   });
   return { items: res.data, page: res.page, hasMore: res.has_more, currency: res.currency };
 }

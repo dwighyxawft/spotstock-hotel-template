@@ -20,50 +20,6 @@ export const updateAdminSchema = z.object({
   active: z.boolean().optional(),
 });
 
-export const createAmenitySchema = z.object({
-  name: z.string().min(1, "Name is required"),
-});
-
-export const updateAmenitySchema = z.object({
-  name: z.string().min(1, "Name is required").optional(),
-});
-
-export const createFeatureSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-});
-
-export const updateFeatureSchema = z.object({
-  title: z.string().min(1, "Title is required").optional(),
-});
-
-export const createRoomSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  description: z.string().optional(),
-  experienceDescription: z.string().optional(),
-  bedType: z.string().optional(),
-  price: z.coerce.number().min(1, "Price must be at least 1"),
-  capacity: z.coerce.number().min(1, "Capacity must be at least 1"),
-  availableCount: z.coerce.number().min(0, "Available count must be 0 or more").optional().default(1),
-  amenities: z.array(z.string()).optional(),
-  featureIds: z.array(z.string()).optional(),
-  images: z.array(z.string()).optional(),
-  available: z.coerce.boolean().optional().default(true),
-});
-
-export const updateRoomSchema = z.object({
-  name: z.string().min(1, "Name is required").optional(),
-  description: z.string().optional(),
-  experienceDescription: z.string().optional(),
-  bedType: z.string().optional(),
-  price: z.coerce.number().min(1, "Price must be at least 1").optional(),
-  capacity: z.coerce.number().min(1, "Capacity must be at least 1").optional(),
-  availableCount: z.coerce.number().min(0, "Available count must be 0 or more").optional(),
-  amenities: z.array(z.string()).optional(),
-  featureIds: z.array(z.string()).optional(),
-  images: z.array(z.string()).optional(),
-  available: z.coerce.boolean().optional(),
-});
-
 export const createReservationSchema = z.object({
   roomId: z.string().uuid("Invalid room ID"),
   guestName: z.string().min(1, "Guest name is required"),
@@ -144,22 +100,6 @@ export const updateDrinkSchema = z.object({
   availability: z.enum(["available", "unavailable"]).optional(),
 });
 
-export const createFacilitySchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  description: z.string().optional(),
-  images: z.array(z.string()).optional(),
-  isActive: z.coerce.boolean().optional().default(true),
-  isOpen: z.coerce.boolean().optional().default(true),
-});
-
-export const updateFacilitySchema = z.object({
-  name: z.string().min(1, "Name is required").optional(),
-  description: z.string().optional(),
-  images: z.array(z.string()).optional(),
-  isActive: z.coerce.boolean().optional(),
-  isOpen: z.coerce.boolean().optional(),
-});
-
 export const createMenuItemSchema = z.object({
   name: z.string().min(1, "Name is required"),
   description: z.string().optional(),
@@ -176,18 +116,6 @@ export const updateMenuItemSchema = z.object({
   imageUrl: z.string().optional(),
   categoryId: z.string().uuid().optional().nullable(),
   availability: z.enum(["available", "unavailable"]).optional(),
-});
-
-export const createServiceSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  description: z.string().optional(),
-  isAvailable: z.coerce.boolean().optional().default(true),
-});
-
-export const updateServiceSchema = z.object({
-  name: z.string().min(1, "Name is required").optional(),
-  description: z.string().optional(),
-  isAvailable: z.coerce.boolean().optional(),
 });
 
 export const updateTransactionSchema = z.object({
@@ -327,12 +255,6 @@ export const deleteImageSchema = z.object({
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreateAdminInput = z.infer<typeof createAdminSchema>;
 export type UpdateAdminInput = z.infer<typeof updateAdminSchema>;
-export type CreateAmenityInput = z.infer<typeof createAmenitySchema>;
-export type UpdateAmenityInput = z.infer<typeof updateAmenitySchema>;
-export type CreateFeatureInput = z.infer<typeof createFeatureSchema>;
-export type UpdateFeatureInput = z.infer<typeof updateFeatureSchema>;
-export type CreateRoomInput = z.infer<typeof createRoomSchema>;
-export type UpdateRoomInput = z.infer<typeof updateRoomSchema>;
 export type CreateReservationInput = z.infer<typeof createReservationSchema>;
 export type CreateManualReservationInput = z.infer<typeof createManualReservationSchema>;
 export type UpdateReservationStatusInput = z.infer<typeof updateReservationStatusSchema>;
@@ -344,10 +266,6 @@ export type CreateDrinkCategoryInput = z.infer<typeof createDrinkCategorySchema>
 export type UpdateDrinkCategoryInput = z.infer<typeof updateDrinkCategorySchema>;
 export type CreateDrinkInput = z.infer<typeof createDrinkSchema>;
 export type UpdateDrinkInput = z.infer<typeof updateDrinkSchema>;
-export type CreateFacilityInput = z.infer<typeof createFacilitySchema>;
-export type UpdateFacilityInput = z.infer<typeof updateFacilitySchema>;
 export type CreateMenuItemInput = z.infer<typeof createMenuItemSchema>;
 export type UpdateMenuItemInput = z.infer<typeof updateMenuItemSchema>;
-export type CreateServiceInput = z.infer<typeof createServiceSchema>;
-export type UpdateServiceInput = z.infer<typeof updateServiceSchema>;
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;

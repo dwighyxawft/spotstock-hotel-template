@@ -25,48 +25,7 @@ export async function POST(request: NextRequest) {
       "updatedAt" timestamp DEFAULT now() NOT NULL
     )`);
 
-    // ── 2. amenity ──
-    await db.execute(sql`CREATE TABLE IF NOT EXISTS amenity (
-      id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-      name varchar NOT NULL
-    )`);
-
-    // ── 3. feature ──
-    await db.execute(sql`CREATE TABLE IF NOT EXISTS feature (
-      id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-      name varchar NOT NULL,
-      "createdAt" timestamp DEFAULT now() NOT NULL,
-      "updatedAt" timestamp DEFAULT now() NOT NULL
-    )`);
-
-    // ── 4. room ──
-    await db.execute(sql`CREATE TABLE IF NOT EXISTS room (
-      id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-      title varchar NOT NULL,
-      "guestsAllowed" integer NOT NULL,
-      "bedType" varchar NOT NULL,
-      "experienceDescription" text NOT NULL,
-      "pricePerNight" numeric(10,2) NOT NULL,
-      "availableCount" integer NOT NULL,
-      images text,
-      "createdAt" timestamp DEFAULT now() NOT NULL,
-      "updatedAt" timestamp DEFAULT now() NOT NULL
-    )`);
-
-    // ── 5. room join tables ──
-    await db.execute(sql`CREATE TABLE IF NOT EXISTS room_amenities_amenity (
-      "roomId" uuid NOT NULL REFERENCES room(id) ON DELETE CASCADE,
-      "amenityId" uuid NOT NULL REFERENCES amenity(id) ON DELETE CASCADE,
-      PRIMARY KEY ("roomId", "amenityId")
-    )`);
-
-    await db.execute(sql`CREATE TABLE IF NOT EXISTS room_features_feature (
-      "roomId" uuid NOT NULL REFERENCES room(id) ON DELETE CASCADE,
-      "featureId" uuid NOT NULL REFERENCES feature(id) ON DELETE CASCADE,
-      PRIMARY KEY ("roomId", "featureId")
-    )`);
-
-    // ── 6. transactions ──
+    // ── 2. transactions ──
     await db.execute(sql`CREATE TABLE IF NOT EXISTS transactions (
       id serial PRIMARY KEY,
       reference varchar NOT NULL,
@@ -89,7 +48,7 @@ export async function POST(request: NextRequest) {
     // ── 7. reservation ──
     await db.execute(sql`CREATE TABLE IF NOT EXISTS reservation (
       id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-      "roomId" uuid NOT NULL REFERENCES room(id),
+      "roomId" uuid,
       "transactionId" integer NOT NULL REFERENCES transactions(id),
       "clientName" varchar NOT NULL,
       "clientEmail" varchar NOT NULL,
@@ -150,21 +109,7 @@ export async function POST(request: NextRequest) {
       "updatedAt" timestamp DEFAULT now() NOT NULL
     )`);
 
-    // ── 12. facility ──
-    await db.execute(sql`CREATE TABLE IF NOT EXISTS facility (
-      id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-      title varchar NOT NULL,
-      description text,
-      image text,
-      "isActive" boolean DEFAULT true NOT NULL,
-      "isOpen" boolean DEFAULT true NOT NULL,
-      location varchar,
-      experience varchar,
-      "createdAt" timestamp DEFAULT now() NOT NULL,
-      "updatedAt" timestamp DEFAULT now() NOT NULL
-    )`);
-
-    // ── 13. menu ──
+    // ── 10. menu ──
     await db.execute(sql`CREATE TABLE IF NOT EXISTS menu (
       id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
       title varchar NOT NULL,
@@ -177,12 +122,11 @@ export async function POST(request: NextRequest) {
       "updatedAt" timestamp DEFAULT now() NOT NULL
     )`);
 
-    // ── 14. service ──
-    await db.execute(sql`CREATE TABLE IF NOT EXISTS service (
+    // ── SpotStock phase: room photos ──
+    await db.execute(sql`CREATE TABLE IF NOT EXISTS room_type_media (
       id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-      title varchar NOT NULL,
-      description text,
-      "isAvailable" boolean DEFAULT true NOT NULL,
+      "spotstockRoomTypeId" integer NOT NULL UNIQUE,
+      images text[] DEFAULT '{}' NOT NULL,
       "createdAt" timestamp DEFAULT now() NOT NULL,
       "updatedAt" timestamp DEFAULT now() NOT NULL
     )`);
