@@ -24,33 +24,13 @@ export const admin = pgTable("admin", {
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
-// ---------- users (guest accounts; separate from admin) ----------
-export const users = pgTable("users", {
+// ---------- room_type_media (local photos for SpotStock room types) ----------
+export const roomTypeMedia = pgTable("room_type_media", {
   id: uuid("id").defaultRandom().primaryKey(),
-  name: varchar("name").notNull(),
-  email: varchar("email").notNull().unique(),
-  phone: varchar("phone", { length: 32 }),
-  passwordHash: varchar("passwordHash").notNull(),
-  emailVerified: boolean("emailVerified").default(false).notNull(),
-  emailVerifiedAt: timestamp("emailVerifiedAt"),
-  spotstockCustomerSubject: varchar("spotstockCustomerSubject", { length: 100 }).unique(),
-  spotstockStatus: varchar("spotstockStatus").default("not_linked").notNull(),
-  spotstockLinkedAt: timestamp("spotstockLinkedAt"),
-  spotstockLastError: varchar("spotstockLastError"),
-  isActive: boolean("isActive").default(true).notNull(),
+  spotstockRoomTypeId: integer("spotstockRoomTypeId").notNull().unique(),
+  images: text("images").array().default([]).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
-
-// ---------- email_verification_codes ----------
-export const emailVerificationCodes = pgTable("email_verification_codes", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
-  codeHash: varchar("codeHash").notNull(),
-  expiresAt: timestamp("expiresAt").notNull(),
-  attempts: integer("attempts").default(0).notNull(),
-  usedAt: timestamp("usedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
 // ---------- transactions ----------
@@ -138,20 +118,6 @@ export const drink = pgTable("drink", {
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
-// ---------- facility ----------
-export const facility = pgTable("facility", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  title: varchar("title").notNull(),
-  description: varchar("description"),
-  image: text("image"), // TypeORM simple-array stored as comma-joined text
-  isActive: boolean("isActive").default(true).notNull(),
-  isOpen: boolean("isOpen").default(true).notNull(),
-  location: varchar("location"),
-  experience: varchar("experience"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
-
 // ---------- menu ----------
 export const menu = pgTable("menu", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -165,25 +131,7 @@ export const menu = pgTable("menu", {
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
-// ---------- service ----------
-export const service = pgTable("service", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  title: varchar("title").notNull(),
-  description: varchar("description"),
-  isAvailable: boolean("isAvailable").default(true).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
-
 // ---------- relations (for query API .with syntax) ----------
-export const userRelations = relations(users, ({ many }) => ({
-  verificationCodes: many(emailVerificationCodes),
-}));
-
-export const emailVerificationCodeRelations = relations(emailVerificationCodes, ({ one }) => ({
-  user: one(users, { fields: [emailVerificationCodes.userId], references: [users.id] }),
-}));
-
 export const reservationRelations = relations(reservation, ({ one }) => ({
   transaction: one(transactions, { fields: [reservation.transactionId], references: [transactions.id] }),
 }));
@@ -269,10 +217,8 @@ export const customOrderItem = pgTable("custom_order_item", {
 // Type exports
 export type Admin = typeof admin.$inferSelect;
 export type NewAdmin = typeof admin.$inferInsert;
-export type User = typeof users.$inferSelect;
-export type NewUser = typeof users.$inferInsert;
-export type EmailVerificationCode = typeof emailVerificationCodes.$inferSelect;
-export type NewEmailVerificationCode = typeof emailVerificationCodes.$inferInsert;
+export type RoomTypeMedia = typeof roomTypeMedia.$inferSelect;
+export type NewRoomTypeMedia = typeof roomTypeMedia.$inferInsert;
 export type Reservation = typeof reservation.$inferSelect;
 export type NewReservation = typeof reservation.$inferInsert;
 export type Transaction = typeof transactions.$inferSelect;
@@ -281,12 +227,8 @@ export type Complaint = typeof complaints.$inferSelect;
 export type NewComplaint = typeof complaints.$inferInsert;
 export type Drink = typeof drink.$inferSelect;
 export type NewDrink = typeof drink.$inferInsert;
-export type Facility = typeof facility.$inferSelect;
-export type NewFacility = typeof facility.$inferInsert;
 export type Menu = typeof menu.$inferSelect;
 export type NewMenu = typeof menu.$inferInsert;
-export type Service = typeof service.$inferSelect;
-export type NewService = typeof service.$inferInsert;
 export type MenuCategory = typeof menuCategory.$inferSelect;
 export type NewMenuCategory = typeof menuCategory.$inferInsert;
 export type DrinkCategory = typeof drinkCategory.$inferSelect;
