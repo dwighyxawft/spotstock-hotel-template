@@ -1,5 +1,7 @@
 import "server-only";
 import { sendHtmlEmail } from "@/lib/providers/mailer";
+import { getDb, schema } from "@/lib/db";
+import { eq } from "drizzle-orm";
 import type { BookingRequest, BookingPayment, Guest } from "@/lib/db/schema";
 
 function escapeHtml(text: string): string {
@@ -47,6 +49,14 @@ ${cta ? `<p style="text-align:center;margin:28px 0 8px;"><a href="${cta.href}" s
 function textEmail(title: string, rows: [string, string][], note?: string, cta?: { href: string; label: string }): string {
   const lines = rows.map(([l, v]) => `${l}: ${v}`);
   return [title, "", ...lines, note ? `\n${note}` : "", cta ? `\n${cta.label}: ${cta.href}` : "", "", "De Crab Hotel & Suites", "07078000030"].join("\n");
+}
+
+async function markEmailSent(bookingId: string, column: "confirmationEmailSentAt" | "staffEmailSentAt" | "paymentEmailSentAt"): Promise<void> {
+  const db = getDb();
+  await db
+    .update(schema.bookingRequests)
+    .set({ [column]: new Date(), updatedAt: new Date() })
+    .where(eq(schema.bookingRequests.id, bookingId));
 }
 
 interface BookingEmailData {
@@ -103,6 +113,7 @@ export async function sendBookingCreatedEmails(data: BookingEmailData): Promise<
           }),
         }),
       });
+      await markEmailSent(booking.id, "confirmationEmailSentAt");
     }
   } catch (error) {
     console.error("Booking confirmation email failed:", error);
@@ -144,6 +155,7 @@ export async function sendBookingCreatedEmails(data: BookingEmailData): Promise<
             ),
           }),
         });
+        await markEmailSent(booking.id, "staffEmailSentAt");
       }
     } catch (error) {
       console.error("Staff booking email failed:", error);
@@ -187,6 +199,7 @@ export async function sendPaymentReceivedEmail(data: BookingEmailData & { paymen
         ),
       }),
     });
+    await markEmailSent(booking.id, "paymentEmailSentAt");
   } catch (error) {
     console.error("Payment received email failed:", error);
   }

@@ -45,27 +45,6 @@ export async function POST(request: NextRequest) {
       "updatedAt" timestamp DEFAULT now() NOT NULL
     )`);
 
-    // ── 7. reservation ──
-    await db.execute(sql`CREATE TABLE IF NOT EXISTS reservation (
-      id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-      "roomId" uuid,
-      "transactionId" integer NOT NULL REFERENCES transactions(id),
-      "clientName" varchar NOT NULL,
-      "clientEmail" varchar NOT NULL,
-      "clientPhone" varchar NOT NULL,
-      status varchar NOT NULL,
-      "checkInDate" timestamp NOT NULL,
-      "checkOutDate" timestamp NOT NULL,
-      nights integer NOT NULL,
-      "numGuests" integer NOT NULL,
-      "numAdults" integer NOT NULL,
-      "numChildren" integer NOT NULL,
-      amount integer NOT NULL,
-      "checkinToken" varchar,
-      "createdAt" timestamp DEFAULT now() NOT NULL,
-      "updatedAt" timestamp DEFAULT now() NOT NULL
-    )`);
-
     // ── 8. complaints ──
     await db.execute(sql`CREATE TABLE IF NOT EXISTS complaints (
       id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -138,8 +117,6 @@ export async function POST(request: NextRequest) {
     // drink additions
     await db.execute(sql`ALTER TABLE drink ADD COLUMN IF NOT EXISTS "categoryId" uuid REFERENCES drink_category(id)`);
     await db.execute(sql`ALTER TABLE drink ADD COLUMN IF NOT EXISTS availability varchar NOT NULL DEFAULT 'available'`);
-    // reservation additions
-    await db.execute(sql`ALTER TABLE reservation ADD COLUMN IF NOT EXISTS "checkinToken" varchar`);
     await db.execute(sql`ALTER TABLE complaints ADD COLUMN IF NOT EXISTS status varchar NOT NULL DEFAULT 'unresolved'`);
     await db.execute(sql`ALTER TABLE complaints ADD COLUMN IF NOT EXISTS responses text[] DEFAULT '{}'`);
 
@@ -210,9 +187,6 @@ export async function POST(request: NextRequest) {
     )`);
     await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_custom_order_item_orderId ON custom_order_item("orderId")`);
     await db.execute(sql`ALTER TABLE custom_order DROP COLUMN IF EXISTS "orderDetails"`);
-
-    // ── Data migration: confirmed → paid_not_checked_in ──
-    await db.execute(sql`UPDATE reservation SET status = 'paid_not_checked_in' WHERE status = 'confirmed'`);
 
     return NextResponse.json({ success: true, message: "Full schema migration applied successfully" }, { status: 200 });
   } catch (error: any) {

@@ -9,9 +9,13 @@ export async function POST(request: NextRequest) {
   try {
     const secret = process.env.PAYSTACK_SECRET_KEY || "";
     const rawBody = await request.text();
-    const signature = request.headers.get("x-paystack-signature");
+    const signature = request.headers.get("x-paystack-signature") || "";
     const hash = crypto.createHmac("sha512", secret).update(rawBody).digest("hex");
-    if (hash !== signature) return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    const a = Buffer.from(hash);
+    const b = Buffer.from(signature);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    }
     const event = JSON.parse(rawBody);
     if (event.event === "charge.success") {
       await handleChargeSuccess(event.data);
@@ -20,6 +24,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ status: "ok" }, { status: 200 });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: error.message.includes("not found") ? 404 : 400 });
+    const msg = error?.message || "";
+    return NextResponse.json({ error: msg.includes("not found") ? "Not found" : "Webhook error" }, { status: msg.includes("not found") ? 404 : 400 });
   }
 }

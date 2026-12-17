@@ -11,7 +11,7 @@ import { createBookingRequest } from "@/lib/spotstock/bookings";
 import { isSpotStockError } from "@/lib/spotstock/errors";
 import { resolveGuest, ensureGuestLinked, GUEST_CONFLICT_MESSAGE } from "@/lib/guests/resolveGuest";
 import { nightsBetween, todayInLagos } from "@/lib/dates";
-import { decimalToMinor } from "@/lib/money";
+import { decimalToMinor, minorToDecimal } from "@/lib/money";
 import { sendBookingCreatedEmails } from "@/lib/emails/booking-emails";
 
 export interface BookingActionResult {
@@ -131,7 +131,7 @@ export async function createBooking(_prev: unknown, formData: FormData): Promise
     const idempotencyKey = `idem-${randomUUID()}`;
     const publicToken = randomBytes(32).toString("base64url");
     const estimatedMinor = decimalToMinor(room.base_nightly_rate) * BigInt(nights) * BigInt(input.numberOfRooms);
-    const estimatedAmount = `${Number(estimatedMinor) / 100}`;
+    const estimatedAmount = minorToDecimal(estimatedMinor);
 
     const [bookingRow] = await db
       .insert(schema.bookingRequests)

@@ -58,7 +58,7 @@ export default function AdminGetStarted() {
             </CardHeader>
             <CardContent>
               <p className="text-cream-300">
-                Configure amenities, features, and facility settings with an
+                Configure room photos, menu, drinks and complaints with an
                 intuitive interface
               </p>
             </CardContent>
