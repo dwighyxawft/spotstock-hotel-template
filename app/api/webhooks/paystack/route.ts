@@ -50,14 +50,15 @@ export async function POST(request: NextRequest) {
   }
 
   const data = event.data;
-  if (!data?.reference) return NextResponse.json({ status: "ok" }, { status: 200 });
+  const reference = typeof data?.reference === "string" ? data.reference : undefined;
+  if (!data || !reference) return NextResponse.json({ status: "ok" }, { status: 200 });
 
   // Idempotency: the same webhook never processes twice.
   const db = getDb();
   try {
     const inserted = await db
       .insert(schema.webhookEvents)
-      .values({ provider: "paystack", eventKey: `${event.event}:${data.reference}` })
+      .values({ provider: "paystack", eventKey: `${event.event}:${reference}` })
       .onConflictDoNothing()
       .returning();
     if (inserted.length === 0) return NextResponse.json({ status: "ok" }, { status: 200 });
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest) {
   const [bookingPayment] = await db
     .select()
     .from(schema.bookingPayments)
-    .where(eq(schema.bookingPayments.reference, data.reference));
+    .where(eq(schema.bookingPayments.reference, reference));
 
   if (bookingPayment) {
     try {
@@ -80,16 +81,18 @@ export async function POST(request: NextRequest) {
         .where(eq(schema.bookingRequests.id, bookingPayment.bookingRequestId));
 
       // Amount safety check: never trust a mismatched charge.
-      if (data.amount !== bookingPayment.amountMinor || (data.currency || "").toUpperCase() !== bookingPayment.currency.toUpperCase()) {
+      const paidAmount = typeof data.amount === "number" ? data.amount : null;
+      const paidCurrency = typeof data.currency === "string" ? data.currency.toUpperCase() : "";
+      if (paidAmount !== bookingPayment.amountMinor || paidCurrency !== bookingPayment.currency.toUpperCase()) {
         await db
           .update(schema.bookingPayments)
           .set({ localStatus: "amount_mismatch", updatedAt: new Date() })
           .where(eq(schema.bookingPayments.id, bookingPayment.id));
-        console.error(`Amount mismatch on booking payment ${data.reference}; hotel notified`);
+        console.error(`Amount mismatch on booking payment ${reference}; hotel notified`);
         const { sendHtmlEmail } = await import("@/lib/providers/mailer");
         const hotel = process.env.HOTEL_NOTIFICATION_EMAIL;
         if (hotel) {
-          await sendHtmlEmail(hotel, `Payment amount mismatch (${data.reference}) - De Crab Hotel & Suites`, "", {}).catch(async () => {
+          await sendHtmlEmail(hotel, `Payment amount mismatch (${reference}) - De Crab Hotel & Suites`, "", {}).catch(async () => {
             // fallback handled below; this route never blocks the webhook
           });
         }
@@ -100,7 +103,7 @@ export async function POST(request: NextRequest) {
       if (bookingPayment.localStatus !== "paid") {
         await db
           .update(schema.bookingPayments)
-          .set({ localStatus: "paid", paidAt: new Date(), paystackChannel: data.channel ?? null, updatedAt: new Date() })
+          .set({ localStatus: "paid", paidAt: new Date(), paystackChannel: typeof data.channel === "string" ? data.channel : null, updatedAt: new Date() })
           .where(eq(schema.bookingPayments.id, bookingPayment.id));
         if (booking) {
           await db
@@ -111,7 +114,7 @@ export async function POST(request: NextRequest) {
       }
 
       // Verify with SpotStock; failure keeps the paid status.
-      await syncPayment(data.reference);
+      await syncPayment(reference);
 
       // Payment-received email, once.
       if (booking && booking.paymentEmailSentAt === null) {
@@ -137,7 +140,7 @@ export async function POST(request: NextRequest) {
 
   // Legacy path: custom orders (must keep working untouched).
   try {
-    await handleChargeSuccess({ reference: data.reference });
+    await handleChargeSuccess({ reference });
   } catch (error: any) {
     const msg = error?.message || "";
     if (!msg.includes("not found")) {

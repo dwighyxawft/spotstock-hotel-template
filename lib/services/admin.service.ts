@@ -7,10 +7,8 @@ import { sendHtmlEmail } from "@/lib/providers/mailer";
 
 export async function createAdmin(data: CreateAdminInput): Promise<Admin> {
   const db = getDb();
-  const existing = await db.query.admin.findFirst({
-    where: eq(schema.admin.email, data.email),
-  });
-  if (existing) throw new Error("Admin with this email already exists");
+  const existing = await db.select().from(schema.admin).where(eq(schema.admin.email, data.email)).limit(1);
+  if (existing.length > 0) throw new Error("Admin with this email already exists");
 
   const password = await bcrypt.hash(data.password, 10);
   const [admin] = await db.insert(schema.admin).values({

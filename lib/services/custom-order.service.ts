@@ -14,9 +14,9 @@ async function lazyUpdateTransactionById(id: number, data: any) {
   const { updateTransactionById } = await import("./transaction.service");
   return updateTransactionById(id, data);
 }
-async function lazyFindTransactionById(id: string) {
+async function lazyFindTransactionById(id: number | string) {
   const { findTransactionById } = await import("./transaction.service");
-  return findTransactionById(id);
+  return findTransactionById(String(id));
 }
 
 function getBaseUrl(): string {
@@ -44,7 +44,7 @@ export async function findEatableById(id: string): Promise<CustomEatable | null>
   return eatable || null;
 }
 
-export async function createEatable(data: { name: string; measuredIn: string; pricePerMeasurement: string; image?: string; availability?: string }): Promise<CustomEatable> {
+export async function createEatable(data: { name: string; measuredIn: string; pricePerMeasurement: string | number; image?: string; availability?: string }): Promise<CustomEatable> {
   const db = getDb();
   const [eatable] = await db.insert(schema.customEatable).values({
     name: data.name,
@@ -81,7 +81,7 @@ export async function findSoupById(id: string): Promise<Soup | null> {
   return soup || null;
 }
 
-export async function createSoup(data: { name: string; image?: string; price?: string | null; availability?: string }): Promise<Soup> {
+export async function createSoup(data: { name: string; image?: string; price?: string | number | null; availability?: string }): Promise<Soup> {
   const db = getDb();
   const [soup] = await db.insert(schema.soup).values({
     name: data.name,
@@ -117,7 +117,7 @@ export async function findAdditiveById(id: string): Promise<Additive | null> {
   return additive || null;
 }
 
-export async function createAdditive(data: { name: string; image?: string; price: string; availability?: string }): Promise<Additive> {
+export async function createAdditive(data: { name: string; image?: string; price: string | number; availability?: string }): Promise<Additive> {
   const db = getDb();
   const [additive] = await db.insert(schema.additive).values({
     name: data.name,

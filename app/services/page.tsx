@@ -91,7 +91,7 @@ export default function ServicesPage({ searchParams }: PageProps) {
       <Header />
 
       <section className="relative h-[40vh] min-h-[320px] flex items-center justify-center pt-28">
-        <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${siteImages.hotelLobby || siteImages.poolOutdoor})` }} />
+        <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${siteImages.lobby || siteImages.poolOutdoor})` }} />
         <div className="absolute inset-0 bg-charcoal-950/70" />
         <div className="relative z-10 text-center px-4">
           <div className="gold-divider mb-6" />

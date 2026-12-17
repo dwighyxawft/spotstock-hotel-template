@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { getDb, schema } from "@/lib/db";
 import { and, eq } from "drizzle-orm";
 import { isSpotStockError } from "@/lib/spotstock/errors";
+import { onboardCustomer } from "@/lib/spotstock/customers";
 import { normalizeName, normalizeEmail, normalizePhone } from "./normalize";
 
 export type Guest = typeof schema.guests.$inferSelect;
