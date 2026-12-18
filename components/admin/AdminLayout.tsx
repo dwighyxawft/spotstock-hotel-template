@@ -24,16 +24,15 @@ export default function AdminLayout({
 
   const navItems: NavItem[] = [
     { label: "Dashboard", href: "/admin/dashboard", icon: <Home size={20} /> },
-
-    { label: "Reservations", href: "/admin/reservations", icon: <Calendar size={20} /> },
-    { label: "Admins", href: "/admin/admins", icon: <User size={20} /> },
+    { label: "Booking requests", href: "/admin/booking-requests", icon: <Calendar size={20} /> },
+    { label: "Reservations", href: "/admin/reservations", icon: <CreditCard size={20} /> },
+    { label: "Customers", href: "/admin/customers", icon: <User size={20} /> },
     { label: "Menu", href: "/admin/menu", icon: <FileText size={20} /> },
     { label: "Drinks", href: "/admin/drinks", icon: <Wine size={20} /> },
-    { label: "Categories", href: "/admin/categories", icon: <FolderTree size={20} /> },
     { label: "Open Kitchen Items", href: "/admin/open-kitchen", icon: <UtensilsCrossed size={20} /> },
     { label: "Custom Orders", href: "/admin/custom-orders", icon: <ShoppingBag size={20} /> },
     { label: "Complaints", href: "/admin/complaints", icon: <FileText size={20} /> },
-    { label: "Transactions", href: "/admin/transactions", icon: <CreditCard size={20} /> },
+    { label: "System check", href: "/admin/system-check", icon: <ShieldCheck size={20} /> },
   ];
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");

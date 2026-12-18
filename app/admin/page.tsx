@@ -11,7 +11,7 @@ export default function AdminGetStarted() {
       <div className="container mx-auto px-4 py-16">
         <div className="text-center mb-16">
           <h1 className="text-4xl md:text-6xl font-bold text-cream-100 mb-6">
-            City Gate Apartments
+            De Crab Hotel & Suites
           </h1>
           <p className="text-xl text-cream-300 mb-8 max-w-2xl mx-auto">
             Manage your hotel operations efficiently with our comprehensive admin
@@ -46,8 +46,8 @@ export default function AdminGetStarted() {
             </CardHeader>
             <CardContent>
               <p className="text-cream-300">
-                Manage bookings, rooms, facilities, services, and customer
-                complaints all in one place
+                Manage booking requests, reservations, customers, menu, drinks
+                and customer complaints all in one place
               </p>
             </CardContent>
           </Card>
@@ -58,7 +58,7 @@ export default function AdminGetStarted() {
             </CardHeader>
             <CardContent>
               <p className="text-cream-300">
-                Configure room photos, menu, drinks and complaints with an
+                Run a system check, manage menu, drinks and complaints with an
                 intuitive interface
               </p>
             </CardContent>

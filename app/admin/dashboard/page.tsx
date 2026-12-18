@@ -3,73 +3,33 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Loader as Loader2, UtensilsCrossed, ShoppingBag, Calendar } from "lucide-react";
+import { Loader as Loader2, UtensilsCrossed, ShoppingBag, Calendar, Users, CreditCard, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 interface SummaryData {
   totalBookings: number;
-  pendingPayment: number;
-  paid: number;
-}
-
-interface BookingRow {
-  id: string;
-  guestName: string;
-  roomTypeName: string;
-  checkIn: string;
-  checkOut: string;
-  amount: string | null;
-  currency: string;
-  localStatus: string;
-  createdAt: string;
-}
-
-const statusColors: Record<string, string> = {
-  creating: "bg-gray-500/20 text-gray-300",
-  pending_payment: "bg-yellow-500/20 text-yellow-300",
-  paid: "bg-green-500/20 text-green-300",
-  cancelled: "bg-red-500/20 text-red-300",
-  expired: "bg-gray-500/20 text-gray-300",
-  failed: "bg-red-500/20 text-red-300",
-};
-
-function money(amount: string | null, currency: string): string {
-  if (!amount) return "-";
-  const n = Number(amount);
-  if (!Number.isFinite(n)) return "-";
-  try {
-    return new Intl.NumberFormat("en-NG", { style: "currency", currency: currency || "NGN" }).format(n);
-  } catch {
-    return `${currency} ${n.toLocaleString()}`;
-  }
+  byStatus: Record<string, number>;
+  paidPayments: number;
+  unverifiedPayments: number;
+  customers: number;
 }
 
 export default function DashboardPage() {
-  const [summary, setSummary] = useState<SummaryData>({ totalBookings: 0, pendingPayment: 0, paid: 0 });
-  const [bookings, setBookings] = useState<BookingRow[]>([]);
+  const [summary, setSummary] = useState<SummaryData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchData = async () => {
+    (async () => {
       try {
-        const res = await fetch("/api/bookings?limit=10", { credentials: "include" });
-        if (!res.ok) throw new Error("Failed to fetch");
-        const data = await res.json();
-        const rows: BookingRow[] = data.bookings || [];
-        setBookings(rows);
-        setSummary({
-          totalBookings: data.total ?? rows.length,
-          pendingPayment: rows.filter((b) => b.localStatus === "pending_payment").length,
-          paid: rows.filter((b) => b.localStatus === "paid").length,
-        });
-      } catch (error) {
-        console.error("Error fetching data:", error);
+        const res = await fetch("/api/admin-summary", { credentials: "include" });
+        if (!res.ok) throw new Error("Failed");
+        setSummary(await res.json());
+      } catch {
         toast.error("Failed to load dashboard data");
       } finally {
         setLoading(false);
       }
-    };
-    fetchData();
+    })();
   }, []);
 
   if (loading) {
@@ -80,32 +40,115 @@ export default function DashboardPage() {
     );
   }
 
+  const statusEntries = Object.entries(summary?.byStatus ?? {}).sort((a, b) => b[1] - a[1]);
+
   return (
     <div className="p-4 md:p-8">
       <div className="space-y-6">
         <div className="bg-gradient-to-r from-gold-600 to-gold-500 rounded-lg p-6 md:p-8 text-brown-950">
           <h1 className="text-2xl md:text-4xl font-bold">Welcome to Admin Dashboard</h1>
-          <p className="text-brown-900 mt-2 text-sm md:text-base">Manage your property, bookings, and operations</p>
+          <p className="text-brown-900 mt-2 text-sm md:text-base">Bookings, payments and customers at a glance</p>
         </div>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 md:gap-4">
           <Card className="bg-brown-900 border-brown-800">
-            <CardHeader className="pb-2"><CardTitle className="text-cream-100 text-xs md:text-sm font-medium">Booking requests</CardTitle></CardHeader>
-            <CardContent><div className="text-xl md:text-2xl font-bold text-cream-100">{summary.totalBookings}</div><p className="text-xs text-cream-300 mt-1">All time</p></CardContent>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-cream-100 text-xs md:text-sm font-medium flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-gold-500" /> Booking requests
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-xl md:text-2xl font-bold text-cream-100">{summary?.totalBookings ?? 0}</div>
+              <div className="mt-2 space-y-0.5">
+                {statusEntries.length === 0 && <p className="text-xs text-cream-400">None yet</p>}
+                {statusEntries.map(([status, count]) => (
+                  <p key={status} className="text-xs text-cream-300">
+                    {status.replace(/_/g, " ")}: {count}
+                  </p>
+                ))}
+              </div>
+            </CardContent>
           </Card>
           <Card className="bg-brown-900 border-brown-800">
-            <CardHeader className="pb-2"><CardTitle className="text-cream-100 text-xs md:text-sm font-medium">Awaiting payment</CardTitle></CardHeader>
-            <CardContent><div className="text-xl md:text-2xl font-bold text-cream-100">{summary.pendingPayment}</div><p className="text-xs text-cream-300 mt-1">Recent bookings</p></CardContent>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-cream-100 text-xs md:text-sm font-medium flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-gold-500" /> Paid reservations
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-xl md:text-2xl font-bold text-cream-100">{summary?.paidPayments ?? 0}</div>
+              <p className="text-xs text-cream-300 mt-1">Payments marked paid</p>
+            </CardContent>
           </Card>
           <Card className="bg-brown-900 border-brown-800">
-            <CardHeader className="pb-2"><CardTitle className="text-cream-100 text-xs md:text-sm font-medium">Paid</CardTitle></CardHeader>
-            <CardContent><div className="text-xl md:text-2xl font-bold text-cream-100">{summary.paid}</div><p className="text-xs text-cream-300 mt-1">Recent bookings</p></CardContent>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-cream-100 text-xs md:text-sm font-medium flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-gold-500" /> Unverified payments
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-xl md:text-2xl font-bold text-cream-100">{summary?.unverifiedPayments ?? 0}</div>
+              <p className="text-xs text-cream-300 mt-1">Paid but not verified with the hotel system</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-brown-900 border-brown-800">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-cream-100 text-xs md:text-sm font-medium flex items-center gap-2">
+                <Users className="w-4 h-4 text-gold-500" /> Customers
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-xl md:text-2xl font-bold text-cream-100">{summary?.customers ?? 0}</div>
+              <p className="text-xs text-cream-300 mt-1">Guest records</p>
+            </CardContent>
           </Card>
         </div>
 
-        {/* Open Kitchen Quick Links */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Link href="/admin/booking-requests">
+            <Card className="bg-brown-900 border-brown-800 hover:border-gold-500/40 transition-all cursor-pointer">
+              <CardContent className="p-5 flex items-center gap-4">
+                <div className="p-3 bg-gold-500/10 rounded-lg"><Calendar className="w-6 h-6 text-gold-500" /></div>
+                <div>
+                  <p className="text-cream-100 font-semibold">Booking requests</p>
+                  <p className="text-cream-400 text-sm">Review, refresh and cancel guest bookings</p>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/admin/reservations">
+            <Card className="bg-brown-900 border-brown-800 hover:border-gold-500/40 transition-all cursor-pointer">
+              <CardContent className="p-5 flex items-center gap-4">
+                <div className="p-3 bg-gold-500/10 rounded-lg"><CreditCard className="w-6 h-6 text-gold-500" /></div>
+                <div>
+                  <p className="text-cream-100 font-semibold">Reservations</p>
+                  <p className="text-cream-400 text-sm">Reservation payments and verification</p>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/admin/customers">
+            <Card className="bg-brown-900 border-brown-800 hover:border-gold-500/40 transition-all cursor-pointer">
+              <CardContent className="p-5 flex items-center gap-4">
+                <div className="p-3 bg-gold-500/10 rounded-lg"><Users className="w-6 h-6 text-gold-500" /></div>
+                <div>
+                  <p className="text-cream-100 font-semibold">Customers</p>
+                  <p className="text-cream-400 text-sm">Guests and their SpotStock link status</p>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/admin/system-check">
+            <Card className="bg-brown-900 border-brown-800 hover:border-gold-500/40 transition-all cursor-pointer">
+              <CardContent className="p-5 flex items-center gap-4">
+                <div className="p-3 bg-gold-500/10 rounded-lg"><ShieldCheck className="w-6 h-6 text-gold-500" /></div>
+                <div>
+                  <p className="text-cream-100 font-semibold">System check</p>
+                  <p className="text-cream-400 text-sm">Environment, database and provider health</p>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
           <Link href="/admin/open-kitchen">
             <Card className="bg-brown-900 border-brown-800 hover:border-gold-500/40 transition-all cursor-pointer">
               <CardContent className="p-5 flex items-center gap-4">
@@ -129,40 +172,6 @@ export default function DashboardPage() {
             </Card>
           </Link>
         </div>
-
-        {/* Recent booking requests */}
-        <Card className="bg-brown-900 border-brown-800">
-          <CardHeader>
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <div>
-                <CardTitle className="text-cream-100 flex items-center gap-2"><Calendar className="w-5 h-5 text-gold-500" />Recent booking requests</CardTitle>
-                <CardDescription className="text-cream-300">Latest room bookings from the website</CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {bookings.length > 0 ? (
-              <div className="space-y-3">
-                {bookings.map((b) => (
-                  <div key={b.id} className="flex items-center justify-between bg-brown-950 border border-brown-800 rounded-lg p-3 flex-wrap gap-2">
-                    <div>
-                      <p className="text-cream-100 font-medium">{b.guestName}</p>
-                      <p className="text-cream-300 text-xs">{b.roomTypeName} &middot; {b.checkIn} to {b.checkOut}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`text-xs px-2 py-1 rounded ${statusColors[b.localStatus] || "bg-gray-500/20 text-gray-300"}`}>
-                        {b.localStatus.replace(/_/g, " ")}
-                      </span>
-                      <span className="text-gold-500 font-bold text-sm">{money(b.amount, b.currency)}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-cream-300">No booking requests yet</p>
-            )}
-          </CardContent>
-        </Card>
       </div>
     </div>
   );
