@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { siteImages } from "@/lib/site-images";
 import { getRoomType, getRoomTypeRate, getRoomTypeAvailability, AvailabilityValidationError } from "@/lib/spotstock";
-import { getRoomTypeMedia } from "@/lib/services/room-type-media.service";
+import { getRoomImages } from "@/lib/roomImages";
 import { formatMoney } from "@/lib/format";
 import { todayInLagos } from "@/lib/dates";
 import { isProviderOutage, UNAVAILABLE_MESSAGE } from "@/lib/spotstock-errors";
@@ -78,7 +79,7 @@ export default async function RoomDetailPage({ params, searchParams }: PageProps
   if (!room) notFound();
   const roomData: NonNullable<typeof room> = room;
 
-  const images = await getRoomTypeMedia(roomData.id);
+  const images = getRoomImages(roomData);
   const nightlyRate = rate?.nightly_rate ?? roomData.base_nightly_rate;
   const rateCurrency = rate?.currency ?? roomData.currency;
 
@@ -125,28 +126,39 @@ export default async function RoomDetailPage({ params, searchParams }: PageProps
 
       <section className="pb-16">
         <div className="max-w-6xl mx-auto px-4 md:px-8 grid lg:grid-cols-2 gap-10">
-          {/* Gallery */}
-          <div>
-            {images.length > 0 ? (
-              <div className="grid gap-3">
-                <div className="aspect-[4/3] rounded-2xl overflow-hidden">
-                  <img src={images[0]} alt={roomData.name} className="w-full h-full object-cover" />
-                </div>
-                {images.length > 1 && (
-                  <div className="grid grid-cols-3 gap-3">
-                    {images.slice(1, 4).map((img, i) => (
-                      <div key={i} className="aspect-square rounded-xl overflow-hidden">
-                        <img src={img} alt={`${roomData.name} photo ${i + 2}`} className="w-full h-full object-cover" />
-                      </div>
-                    ))}
-                  </div>
-                )}
+          {/* Gallery (placeholder images; SpotStock provides no room photos) */}
+          <div className="grid gap-3">
+            <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-charcoal-950 flex items-center justify-center">
+              <Image
+                src={images[0]}
+                alt={`${roomData.name} at DE CRAB HOTEL & SUITES`}
+                width={800}
+                height={600}
+                className="w-2/3 h-2/3 object-contain"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="aspect-[4/3] rounded-xl overflow-hidden bg-charcoal-950 flex items-center justify-center">
+                <Image
+                  src={images[0]}
+                  alt={`${roomData.name} logo`}
+                  width={320}
+                  height={240}
+                  loading="lazy"
+                  className="w-2/3 h-2/3 object-contain"
+                />
               </div>
-            ) : (
-              <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-charcoal-900 flex items-center justify-center">
-                <img src={siteImages.room} alt="" className="w-full h-full object-cover opacity-30" />
+              <div className="aspect-[4/3] rounded-xl overflow-hidden">
+                <Image
+                  src={images[1]}
+                  alt={`${roomData.name} room`}
+                  width={400}
+                  height={300}
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
               </div>
-            )}
+            </div>
           </div>
 
           {/* Details */}

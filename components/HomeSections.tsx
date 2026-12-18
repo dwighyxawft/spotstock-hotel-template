@@ -496,12 +496,12 @@ export function RoomsSection({ rooms }: { rooms: RoomTypeDisplayItem[] }) {
                           key={room.id}
                           className="bg-charcoal-950 border-charcoal-800 overflow-hidden hover:border-gold-500/50 hover:-translate-y-1 hover:shadow-2xl hover:shadow-gold-500/5 transition-all duration-500 group rounded-2xl"
                         >
-                          <div className="aspect-[4/3] overflow-hidden relative">
+                          <div className="aspect-[4/3] overflow-hidden relative bg-charcoal-950 flex items-center justify-center">
                             <img
                               src={image}
                               onError={onImgError}
-                              alt={room.name}
-                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                              alt={`${room.name} at DE CRAB HOTEL & SUITES`}
+                              className="w-2/3 h-2/3 object-contain group-hover:scale-110 transition-transform duration-700"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-charcoal-950/70 via-transparent to-transparent" />
                             <div className="absolute top-4 right-4 flex items-center gap-1.5 bg-charcoal-950/80 text-gold-400 px-3 py-1.5 rounded-full text-sm font-medium backdrop-blur-sm">

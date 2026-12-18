@@ -47,7 +47,6 @@ export default function Footer() {
                 { name: "Rooms & Suites", href: "/rooms" },
                 { name: "Gallery", href: "/gallery" },
                 { name: "About", href: "/about" },
-                { name: "Experience", href: "/experience" },
                 { name: "Facilities", href: "/facilities" },
                 { name: "Services", href: "/services" },
               ].map((link) => (

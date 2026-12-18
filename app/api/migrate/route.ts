@@ -101,15 +101,6 @@ export async function POST(request: NextRequest) {
       "updatedAt" timestamp DEFAULT now() NOT NULL
     )`);
 
-    // ── SpotStock phase: room photos ──
-    await db.execute(sql`CREATE TABLE IF NOT EXISTS room_type_media (
-      id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-      "spotstockRoomTypeId" integer NOT NULL UNIQUE,
-      images text[] DEFAULT '{}' NOT NULL,
-      "createdAt" timestamp DEFAULT now() NOT NULL,
-      "updatedAt" timestamp DEFAULT now() NOT NULL
-    )`);
-
     // ── Ensure columns exist on tables that may have been created earlier ──
     // menu additions
     await db.execute(sql`ALTER TABLE menu ADD COLUMN IF NOT EXISTS "categoryId" uuid REFERENCES menu_category(id)`);

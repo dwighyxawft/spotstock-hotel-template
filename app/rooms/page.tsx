@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Pagination from "@/components/Pagination";
 import { siteImages } from "@/lib/site-images";
 import { listRoomTypes } from "@/lib/spotstock";
-import { getRoomTypeMediaMap } from "@/lib/services/room-type-media.service";
+import { getRoomImages, ROOM_LOGO_IMAGE } from "@/lib/roomImages";
 import { formatMoney } from "@/lib/format";
 import { isProviderOutage, UNAVAILABLE_MESSAGE } from "@/lib/spotstock-errors";
 import { Users } from "lucide-react";
@@ -27,7 +28,6 @@ async function RoomsList({ searchParams }: PageProps) {
 
   try {
     const roomsPage = await listRoomTypes({ page, perPage: 12 });
-    const mediaMap = await getRoomTypeMediaMap(roomsPage.items.map((r) => r.id));
 
     const roomsHref = (p: number) => {
       const params = new URLSearchParams();
@@ -52,7 +52,6 @@ async function RoomsList({ searchParams }: PageProps) {
       <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {roomsPage.items.map((room) => {
-            const images = mediaMap.get(room.id) ?? [];
             const adultsCount = room.capacity?.adults ?? 2;
             const childrenCount = room.capacity?.children ?? 0;
             const capacityLabel = [
@@ -75,22 +74,15 @@ async function RoomsList({ searchParams }: PageProps) {
                 href={detailHref}
                 className="block bg-charcoal-900 border border-charcoal-800 overflow-hidden rounded-xl group hover:border-gold-500/40 transition-all duration-300"
               >
-                <div className="aspect-[4/3] overflow-hidden relative">
-                  {images.length > 0 ? (
-                    <img
-                      src={images[0]}
-                      alt={room.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-charcoal-950 flex items-center justify-center">
-                      <img
-                        src={siteImages.room}
-                        alt=""
-                        className="w-full h-full object-cover opacity-30"
-                      />
-                    </div>
-                  )}
+                <div className="aspect-[4/3] overflow-hidden relative bg-charcoal-950 flex items-center justify-center">
+                  <Image
+                    src={ROOM_LOGO_IMAGE}
+                    alt={`${room.name} at DE CRAB HOTEL & SUITES`}
+                    width={320}
+                    height={200}
+                    loading="lazy"
+                    className="w-2/3 h-2/3 object-contain group-hover:scale-105 transition-transform duration-500"
+                  />
                 </div>
                 <div className="p-5">
                   <h3 className="text-xl font-semibold text-cream-100 mb-2">{room.name}</h3>

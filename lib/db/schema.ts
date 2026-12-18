@@ -26,15 +26,6 @@ export const admin = pgTable("admin", {
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
-// ---------- room_type_media (local photos for SpotStock room types) ----------
-export const roomTypeMedia = pgTable("room_type_media", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  spotstockRoomTypeId: integer("spotstockRoomTypeId").notNull().unique(),
-  images: text("images").array().default([]).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
-
 // ---------- transactions ----------
 export const transactions = pgTable("transactions", {
   id: serial("id").primaryKey(),
@@ -285,8 +276,6 @@ export const customOrderItem = pgTable("custom_order_item", {
 // Type exports
 export type Admin = typeof admin.$inferSelect;
 export type NewAdmin = typeof admin.$inferInsert;
-export type RoomTypeMedia = typeof roomTypeMedia.$inferSelect;
-export type NewRoomTypeMedia = typeof roomTypeMedia.$inferInsert;
 export type Guest = typeof guests.$inferSelect;
 export type NewGuest = typeof guests.$inferInsert;
 export type BookingRequest = typeof bookingRequests.$inferSelect;

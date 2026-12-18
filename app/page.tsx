@@ -14,7 +14,7 @@ import {
   BookingComingSoon,
 } from "@/components/HomeSections";
 import { listRoomTypes, listFacilities } from "@/lib/spotstock";
-import { getRoomTypeMediaMap } from "@/lib/services/room-type-media.service";
+import { ROOM_LOGO_IMAGE } from "@/lib/roomImages";
 import { siteImages } from "@/lib/site-images";
 import type { RoomType, HotelFacility } from "@/lib/spotstock/types";
 import type { RoomTypeDisplayItem } from "@/components/HomeSections";
@@ -30,14 +30,9 @@ export default async function HomePage() {
       listRoomTypes({ page: 1, perPage: 6 }),
       listFacilities({ page: 1, perPage: 6 }),
     ]);
-    let mediaMap = new Map<number, string[]>();
-    if (roomsPage.items.length > 0) {
-      mediaMap = await getRoomTypeMediaMap(roomsPage.items.map((r) => r.id));
-    }
     rooms = roomsPage.items.map((room) => ({
       ...room,
-      image:
-        mediaMap.get(room.id)?.[0] ?? siteImages.roomModern,
+      image: ROOM_LOGO_IMAGE,
     }));
     facilities = facilitiesPage.items;
   } catch (error) {

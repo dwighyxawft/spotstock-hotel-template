@@ -8,7 +8,6 @@ const navItems = [
   { name: "Home", href: "/" },
   { name: "About", href: "/about" },
   { name: "Rooms", href: "/rooms" },
-  { name: "Experience", href: "/experience" },
   { name: "Gallery", href: "/gallery" },
   { name: "Menu", href: "/menu" },
   { name: "Drinks", href: "/drinks" },

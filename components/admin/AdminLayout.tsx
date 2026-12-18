@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Chrome as Home, Calendar, User, FileText, LogOut, Menu, X, Wine, Shield, CreditCard, FolderTree, UtensilsCrossed, ShoppingBag, Image as ImageIcon } from "lucide-react";
+import { Chrome as Home, Calendar, User, FileText, LogOut, Menu, X, Wine, Shield, CreditCard, FolderTree, UtensilsCrossed, ShoppingBag } from "lucide-react";
 import { useAdminAuth } from "@/contexts/AdminAuthContext";
 
 interface NavItem {
@@ -24,7 +24,7 @@ export default function AdminLayout({
 
   const navItems: NavItem[] = [
     { label: "Dashboard", href: "/admin/dashboard", icon: <Home size={20} /> },
-    { label: "Room photos", href: "/admin/room-photos", icon: <ImageIcon size={20} /> },
+
     { label: "Reservations", href: "/admin/reservations", icon: <Calendar size={20} /> },
     { label: "Admins", href: "/admin/admins", icon: <User size={20} /> },
     { label: "Menu", href: "/admin/menu", icon: <FileText size={20} /> },
