@@ -125,6 +125,35 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  if (action === "cancel") {
+    if (!booking.spotstockBookingId) {
+      return NextResponse.json({ error: "Not yet submitted to SpotStock" }, { status: 400 });
+    }
+    const [payment] = await db
+      .select()
+      .from(schema.bookingPayments)
+      .where(eq(schema.bookingPayments.bookingRequestId, booking.id));
+    if (payment && payment.localStatus === "paid") {
+      return NextResponse.json({ error: "Paid bookings cannot be cancelled online" }, { status: 400 });
+    }
+    if (booking.localStatus !== "pending_payment" && booking.localStatus !== "creating") {
+      return NextResponse.json({ error: "Only pending, unpaid bookings can be cancelled" }, { status: 400 });
+    }
+    try {
+      await spotstock.bookings.cancelBookingRequest(booking.spotstockBookingId);
+      await db
+        .update(schema.bookingRequests)
+        .set({ localStatus: "cancelled", updatedAt: new Date() })
+        .where(eq(schema.bookingRequests.id, booking.id));
+      return NextResponse.json({ success: true }, { status: 200 });
+    } catch {
+      return NextResponse.json(
+        { error: "The hotel system could not cancel this booking; contact the hotel" },
+        { status: 502 }
+      );
+    }
+  }
+
   if (action === "retry-verify") {
     const [payment] = await db
       .select()

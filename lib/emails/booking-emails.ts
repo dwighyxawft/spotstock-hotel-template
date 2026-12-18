@@ -2,6 +2,7 @@ import "server-only";
 import { sendHtmlEmail } from "@/lib/providers/mailer";
 import { getDb, schema } from "@/lib/db";
 import { eq } from "drizzle-orm";
+import { minorToDecimal } from "@/lib/money";
 import type { BookingRequest, BookingPayment, Guest } from "@/lib/db/schema";
 
 function escapeHtml(text: string): string {
@@ -51,7 +52,10 @@ function textEmail(title: string, rows: [string, string][], note?: string, cta?:
   return [title, "", ...lines, note ? `\n${note}` : "", cta ? `\n${cta.label}: ${cta.href}` : "", "", "De Crab Hotel & Suites", "07078000030"].join("\n");
 }
 
-async function markEmailSent(bookingId: string, column: "confirmationEmailSentAt" | "staffEmailSentAt" | "paymentEmailSentAt"): Promise<void> {
+async function markEmailSent(
+  bookingId: string,
+  column: "confirmationEmailSentAt" | "staffEmailSentAt" | "paymentEmailSentAt" | "staffPaymentEmailSentAt"
+): Promise<void> {
   const db = getDb();
   await db
     .update(schema.bookingRequests)
@@ -182,7 +186,7 @@ export async function sendPaymentReceivedEmail(data: BookingEmailData & { paymen
         htmlContent: wrapHtml(
           "Payment received",
           [
-            ["Amount", `${payment.currency} ${Number(payment.amountMinor) / 100}`],
+            ["Amount", `${payment.currency} ${minorToDecimal(BigInt(payment.amountMinor))}`],
             ["Reference", escapeHtml(payment.reference)],
           ],
           "Thank you for your payment. The hotel will confirm your reservation shortly.",
@@ -191,7 +195,7 @@ export async function sendPaymentReceivedEmail(data: BookingEmailData & { paymen
         textContent: textEmail(
           "Payment received",
           [
-            ["Amount", `${payment.currency} ${Number(payment.amountMinor) / 100}`],
+            ["Amount", `${payment.currency} ${minorToDecimal(BigInt(payment.amountMinor))}`],
             ["Reference", payment.reference],
           ],
           "Thank you for your payment. The hotel will confirm your reservation shortly.",
@@ -202,5 +206,53 @@ export async function sendPaymentReceivedEmail(data: BookingEmailData & { paymen
     await markEmailSent(booking.id, "paymentEmailSentAt");
   } catch (error) {
     console.error("Payment received email failed:", error);
+  }
+}
+
+/** Send the hotel's payment-received notification once; never throws. */
+export async function sendStaffPaymentReceivedEmail(data: BookingEmailData & { payment: BookingPayment }): Promise<void> {
+  const { booking, guest, payment } = data;
+  const staff = notificationEmail();
+  if (!staff || booking.staffPaymentEmailSentAt) return;
+
+  const amount = minorToDecimal(BigInt(payment.amountMinor));
+  try {
+    await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "api-key": process.env.BREVO_API_KEY || "",
+      },
+      body: JSON.stringify({
+        sender: { name: process.env.BREVO_SENDER_NAME || "De Crab Hotel & Suites", email: process.env.BREVO_SENDER_EMAIL || "decrab.empire@gmail.com" },
+        to: [{ email: staff }],
+        subject: `Payment received for ${booking.externalReference} - De Crab Hotel & Suites`,
+        htmlContent: wrapHtml(
+          "Payment received",
+          [
+            ...bookingRows(booking),
+            ["Guest", escapeHtml(guest.name)],
+            ["Guest email", escapeHtml(guest.email)],
+            ["Amount paid", `${escapeHtml(payment.currency)} ${escapeHtml(amount)}`],
+            ["Paystack reference", escapeHtml(payment.reference)],
+          ],
+          "Verify the payment in the admin area before confirming the reservation in SpotStock."
+        ),
+        textContent: textEmail(
+          "Payment received",
+          [
+            ...bookingRows(booking),
+            ["Guest", guest.name],
+            ["Guest email", guest.email],
+            ["Amount paid", `${payment.currency} ${amount}`],
+            ["Paystack reference", payment.reference],
+          ],
+          "Verify the payment in the admin area before confirming the reservation in SpotStock."
+        ),
+      }),
+    });
+    await markEmailSent(booking.id, "staffPaymentEmailSentAt");
+  } catch (error) {
+    console.error("Staff payment email failed:", error);
   }
 }

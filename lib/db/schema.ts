@@ -148,6 +148,7 @@ export const bookingRequests = pgTable("booking_requests", {
   confirmationEmailSentAt: timestamp("confirmationEmailSentAt"),
   paymentEmailSentAt: timestamp("paymentEmailSentAt"),
   staffEmailSentAt: timestamp("staffEmailSentAt"),
+  staffPaymentEmailSentAt: timestamp("staffPaymentEmailSentAt"),
   lastRefreshedAt: timestamp("lastRefreshedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),

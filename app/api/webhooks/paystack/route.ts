@@ -7,7 +7,7 @@ import { getDb, schema } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { handleChargeSuccess, handleRefundProcessed } from "@/lib/services/transaction.service";
 import { syncPayment } from "@/lib/payments/syncPayment";
-import { sendPaymentReceivedEmail } from "@/lib/emails/booking-emails";
+import { sendPaymentReceivedEmail, sendStaffPaymentReceivedEmail } from "@/lib/emails/booking-emails";
 
 /**
  * Single Paystack webhook for both booking payments and legacy custom-order
@@ -125,10 +125,7 @@ export async function POST(request: NextRequest) {
           .where(eq(schema.bookingPayments.id, bookingPayment.id));
         if (guest && freshPayment) {
           await sendPaymentReceivedEmail({ booking, guest, payment: freshPayment });
-          await db
-            .update(schema.bookingRequests)
-            .set({ paymentEmailSentAt: new Date() })
-            .where(eq(schema.bookingRequests.id, booking.id));
+          await sendStaffPaymentReceivedEmail({ booking, guest, payment: freshPayment });
         }
       }
     } catch (error) {
